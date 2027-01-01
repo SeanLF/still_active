@@ -15,7 +15,7 @@ libyear. Compose those; don't reimplement them.
 
 ## Conventions
 
-- Ruby community idioms: `it`, `_1`, shorthand hash, `tap`/`then`. Exceptions over
+- Ruby community idioms: `it`, shorthand hash, `tap`/`then`. Exceptions over
   monads. Avoid metaprogramming.
 - Compose, don't reimplement: lean on bundler-audit, deps.dev, ruby-advisory-db
   rather than rebuilding their checks.
