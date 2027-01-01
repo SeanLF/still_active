@@ -6,7 +6,7 @@
 # from the gemspec, so there is nothing to keep in sync here.
 #
 # Run locally with:  BUNDLE_GEMFILE=Gemfile.floors bundle exec rspec
-# CI runs it on the minimum supported Ruby (see the "floors" job in rspec.yml).
+# CI runs it on the oldest and newest supported Ruby (see the "floors" job in rspec.yml).
 eval_gemfile "Gemfile"
 
 spec = Gem::Specification.load(File.expand_path("still_active.gemspec", __dir__))

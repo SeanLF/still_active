@@ -2,11 +2,11 @@ PATH
   remote: .
   specs:
     still_active (3.2.0)
-      async (>= 2.2)
+      async (>= 2.25.0)
       bundler (>= 2.0)
       cvss-suite (>= 5.0)
-      faraday-retry
-      octokit
+      faraday-retry (>= 1.0.4)
+      octokit (>= 8.1.0)
       packageurl-ruby (>= 0.1.0)
       semantic_range (>= 3.0)
 

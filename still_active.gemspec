@@ -49,11 +49,10 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Abin/still_active}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  # 2.0/2.1 ship a scheduler that breaks our fan-out (io_read); 2.2 is the
-  # verified floor (checked against Ruby 3.3 in Docker). octokit/faraday-retry/
-  # gems work down to ancient versions, so they stay unpinned rather than
-  # carry an artificial floor.
-  spec.add_runtime_dependency("async", ">= 2.2")
+  # Each floor is the lowest version that passes the suite on every Ruby we
+  # support. Ruby 4.1 needs a scheduler with fiber_interrupt, which async has
+  # from 2.25.
+  spec.add_runtime_dependency("async", ">= 2.25.0")
   spec.add_runtime_dependency("bundler", ">= 2.0")
   # CVSS base score from an OSV vector, for the CVSS-4-only advisory deps.dev can't
   # score. 5.0 is the floor because it is the first release without the poison-pill
@@ -61,8 +60,11 @@ Gem::Specification.new do |spec|
   # it optional through 3.0; 5.0 also adds base_score on CVSS 4.0, which is the API
   # CvssHelper reads.
   spec.add_runtime_dependency("cvss-suite", ">= 5.0")
-  spec.add_runtime_dependency("faraday-retry")
-  spec.add_runtime_dependency("octokit")
+  # The lowest version that allows Ruby 4.
+  spec.add_runtime_dependency("faraday-retry", ">= 1.0.4")
+  # Older versions use base64 without declaring it, and Ruby stopped shipping it
+  # by default in 3.4.
+  spec.add_runtime_dependency("octokit", ">= 8.1.0")
   # Spec-compliant package-URL parsing for SBOM ingestion (decodes npm scopes,
   # maven group:artifact, qualifiers). 0.1 is the verified floor; the official
   # package-url org gem (vetted via still_active itself: maintained, no advisories).

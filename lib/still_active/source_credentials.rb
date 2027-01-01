@@ -8,13 +8,14 @@ module StillActive
   # Auth headers for a gem source, resolved the way Bundler itself does: from its
   # per-host credential store (`bundle config` / the `BUNDLE_<HOST>` env var).
   #
-  # The store is HOST-KEYED (`credentials_for` is `self[uri.to_s] || self[uri.host]`),
-  # which is the whole security property when a source URI comes from a lockfile: a
-  # host the user never configured resolves to no credential, so a malicious lockfile
-  # naming `attacker.example.com` cannot make still_active send another host's
-  # credential there. There is deliberately NO ambient/global fallback here; the only
-  # ambient token still_active holds (`--artifactory-token`) is guarded by an explicit
-  # host allowlist inside ArtifactoryClient, which is the sole caller that adds it.
+  # The store is HOST-KEYED (`credentials_for` looks up the source's URL, then its
+  # host, in the settings and in Bundler 4.1's `credential_store`), which is the
+  # whole security property when a source URI comes from a lockfile: a host the user
+  # never configured resolves to no credential, so a malicious lockfile naming
+  # `attacker.example.com` cannot make still_active send another host's credential
+  # there. There is deliberately NO ambient/global fallback here; the only ambient
+  # token still_active holds (`--artifactory-token`) is guarded by an explicit host
+  # allowlist inside ArtifactoryClient, which is the sole caller that adds it.
   module SourceCredentials
     extend self
 
