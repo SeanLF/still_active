@@ -484,7 +484,7 @@ RSpec.describe(StillActive::Workflow) do
         StillActive.config.gems = [{name: "mirrored_xyz", version: "1.0.0", source_type: :rubygems, source_uri: "https://gems.example.com/"}]
         stub_request(:get, "https://gems.example.com/info/mirrored_xyz")
           .to_return(status: 200, body: "---\n1.0.0 |checksum:#{checksum}\n1.1.0 |checksum:#{"cd" * 32}\n")
-        allow(StillActive::RubygemsClient).to(receive(:versions))
+        allow(StillActive::RubygemsClient).to(receive(:versions).and_return([{"number" => "9.9.9", "sha" => "ef" * 32}]))
         allow(StillActive::RubygemsClient).to(receive(:info).with("mirrored_xyz").and_return({"homepage_uri" => "https://github.com/o/mirrored"}))
         allow(StillActive::DepsDevClient).to(receive_messages(version_info: nil, project_scorecard: nil))
         allow(StillActive::RepositorySignals).to(receive(:for).and_call_original)
@@ -497,7 +497,6 @@ RSpec.describe(StillActive::Workflow) do
 
         expect(result["mirrored_xyz"]).to(include(archived: true, repository_check: "answered", latest_version: "1.1.0", ruby_gems_url: "https://rubygems.org/gems/mirrored_xyz"))
         expect(StillActive::RepositorySignals).to(have_received(:for).with(host: "github.com", owner: "o", name: "mirrored", public: true))
-        expect(StillActive::RubygemsClient).not_to(have_received(:versions))
       end
 
       # vcr and ice_cube: only an older version's metadata names the repository,
@@ -505,7 +504,7 @@ RSpec.describe(StillActive::Workflow) do
       it("finds a repository that only rubygems.org's version history names") do
         allow(StillActive::DepsDevClient).to(receive(:published_file?).and_return(true))
         allow(StillActive::RubygemsClient).to(receive(:info).and_return({"homepage_uri" => "https://docs.example.com"}))
-        allow(StillActive::RubygemsClient).to(receive(:versions).with("mirrored_xyz", strict: true)
+        allow(StillActive::RubygemsClient).to(receive(:versions).with("mirrored_xyz")
           .and_return([{"number" => "0.9.0", "metadata" => {"source_code_uri" => "https://github.com/o/mirrored"}}]))
 
         expect(result["mirrored_xyz"]).to(include(archived: true, repository_check: "answered", latest_version: "1.1.0"))
@@ -514,6 +513,7 @@ RSpec.describe(StillActive::Workflow) do
       it("counts it as a failed check when that history couldn't be read") do
         allow(StillActive::DepsDevClient).to(receive(:published_file?).and_return(true))
         allow(StillActive::RubygemsClient).to(receive(:info).and_return({"homepage_uri" => "https://docs.example.com"}))
+        allow(StillActive::RubygemsClient).to(receive(:versions).with("mirrored_xyz").and_return([]))
         allow(StillActive::RubygemsClient).to(receive(:versions).with("mirrored_xyz", strict: true).and_raise(StillActive::HttpHelper::Unavailable))
 
         expect(result["mirrored_xyz"]).to(include(repository_check: "failed"))

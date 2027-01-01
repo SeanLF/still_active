@@ -163,7 +163,12 @@ module StillActive
     def gem_info_rubygems(gem_name:, gem_version:, result_object:, source_uri:, advisory_db: nil, ruby_range: nil)
       vs = versions(gem_name: gem_name, source_uri: source_uri)
       public_gem = public_gem?(gem_name: gem_name, version: gem_version, versions: vs, source_uri: source_uri)
-      repo_info = repository_info(gem_name: gem_name, versions: vs, public: public_gem, mirrored: !public_source?(source_uri))
+      published = vs
+      if public_gem && !public_source?(source_uri)
+        published = RubygemsClient.versions(gem_name)
+        vs = with_published_facts(versions: vs, published: published)
+      end
+      repo_info = repository_info(gem_name: gem_name, versions: published, public: public_gem)
       signals =
         if repo_info[:lookup_failed]
           {check: "failed"}
@@ -548,21 +553,31 @@ module StillActive
       served = version ? VersionHelper.find_version(versions: versions, version_string: version) : VersionHelper.find_version(versions: versions, pre_release: false)
       return false if served.nil?
 
-      # The compact index calls it "checksum", the versions API "sha".
-      DepsDevClient.published_file?(checksum: served["checksum"] || served["sha"], name: gem_name, version: served["number"])
+      DepsDevClient.published_file?(checksum: file_checksum(served), name: gem_name, version: served["number"])
     rescue HttpHelper::Unavailable
       nil
     end
 
+    # A mirror's version list with rubygems.org's facts (licence, metadata, dates)
+    # on each version whose file it published, so the host doesn't change what's
+    # reported about a file. Which versions exist stays the mirror's answer: it may
+    # hold some back.
+    def with_published_facts(versions:, published:)
+      by_checksum = published.to_h { |version| [version["sha"], version] }
+      versions.map { |version| version.merge(by_checksum[file_checksum(version)] || {}) }
+    end
+
+    # The compact index calls it "checksum", the versions API "sha".
+    def file_checksum(version) = version["checksum"] || version["sha"]
+
     # `public:` is public_gem?'s answer. lookup_failed: true when it's unknown, or
     # when RubyGems couldn't say where the repository is: a rerun may fix either,
-    # unlike a gem that lists none. `mirrored:` when `versions` came from another
-    # host than rubygems.org.
-    def repository_info(gem_name:, versions:, public:, mirrored: false)
+    # unlike a gem that lists none.
+    def repository_info(gem_name:, versions:, public:)
       valid_repository_url =
         installed_gem_urls(gem_name: gem_name).find { |url| Repository.valid?(url: url) } ||
         rubygems_versions_repository_url(versions: versions).find { |url| Repository.valid?(url: url) } ||
-        (public_rubygems_repository_url(gem_name: gem_name, search_versions: mirrored || versions.empty?) if public)
+        (public_rubygems_repository_url(gem_name: gem_name, search_versions: versions.empty?) if public)
       repo = Repository.url_with_owner_and_name(url: valid_repository_url)
       (valid_repository_url.nil? && public.nil?) ? repo.merge(lookup_failed: true) : repo
     rescue HttpHelper::Unavailable
@@ -575,9 +590,8 @@ module StillActive
     # public name-collision's repo/archived/last-commit data would stand in for
     # the private gem, the same substitution #43 prevents for versions.
     #
-    # Some gems name their repository only in an older version's metadata. When
-    # rubygems.org's own version list hasn't been searched (a mirror's carries no
-    # metadata, or the lookup failed), it's the very last place to look.
+    # Some gems name their repository only in an older version's metadata, so when
+    # rubygems.org's version list couldn't be read, it's asked once more.
     def public_rubygems_repository_url(gem_name:, search_versions:)
       url = rubygems_gem_repository_url(gem_name: gem_name).find { |candidate| Repository.valid?(url: candidate) }
       return url if url || !search_versions
