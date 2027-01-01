@@ -426,6 +426,31 @@ RSpec.describe(StillActive::EcosystemLens) do
       expect(StillActive::StatusHelper.gem_status(result)).to(eq(:unknown))
     end
 
+    it("marks the repository check failed when deps.dev couldn't say where the repository is") do
+      stub_request(:get, %r{api\.deps\.dev/}).to_return(status: 503)
+
+      result = nil
+      expect { result = described_class.assess(ecosystem: :npm, name: "express", version: "5.2.1") }.to(output(/503/).to_stderr)
+
+      expect(result).to(include(repository_check: "failed", repository_url: nil))
+    end
+
+    it("marks it failed when only the fallback to the default version couldn't answer") do
+      allow(StillActive::DepsDevClient).to(receive(:default_version_info).and_return({version: "9.9.9"}))
+      allow(StillActive::DepsDevClient).to(receive(:version_info).with(hash_including(version: "1.0.0")).and_return(nil))
+      allow(StillActive::DepsDevClient).to(receive(:version_info).with(hash_including(version: "9.9.9")).and_raise(StillActive::HttpHelper::Unavailable))
+
+      result = described_class.assess(ecosystem: :npm, name: "express", version: "1.0.0")
+
+      expect(result).to(include(repository_check: "failed", vulnerabilities_checked: true))
+    end
+
+    it("keeps a package deps.dev links to no repository unknowable") do
+      allow(StillActive::DepsDevClient).to(receive_messages(default_version_info: {version: "1.0.0"}, version_info: {advisory_keys: [], project_id: nil}))
+
+      expect(described_class.assess(ecosystem: :npm, name: "express", version: "1.0.0")).to(include(repository_check: "unknowable"))
+    end
+
     # Anonymous GitHub 404s a private repository too, so neither service knowing
     # it is unknown, not "not archived"; and a rerun won't change that.
     it("reads a repository neither ecosyste.ms nor GitHub knows as unknowable") do

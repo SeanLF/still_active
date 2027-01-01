@@ -244,6 +244,23 @@ RSpec.describe(StillActive::Workflow) do
         expect(result["flaky"]).to(include(vulnerabilities_checked: false))
       end
 
+      it("marks the repository check failed when RubyGems couldn't say where the repository is, keeping the other signals") do
+        StillActive.config.gems = [{name: "flaky", version: "1.0.0"}]
+        allow(StillActive::RubygemsClient).to(receive(:versions).and_return([{"number" => "1.0.0", "prerelease" => false, "created_at" => "2026-01-01T00:00:00Z"}]))
+        allow(StillActive::RubygemsClient).to(receive(:info).and_raise(StillActive::HttpHelper::Unavailable))
+        allow(StillActive::DepsDevClient).to(receive(:version_info).and_return(nil))
+
+        expect(result["flaky"]).to(include(repository_check: "failed", latest_version: "1.0.0"))
+      end
+
+      it("keeps a gem that lists no repository unknowable, since a rerun wouldn't change it") do
+        StillActive.config.gems = [{name: "flaky", version: "1.0.0"}]
+        allow(StillActive::RubygemsClient).to(receive_messages(versions: [], info: {"homepage_uri" => nil}))
+        allow(StillActive::DepsDevClient).to(receive(:version_info).and_return(nil))
+
+        expect(result["flaky"]).to(include(repository_check: "unknowable"))
+      end
+
       it("marks a gem whose assessment raised unchecked, and its repository unavailable") do
         StillActive.config.gems = [{name: "boom", version: "1.0.0"}]
         allow(described_class).to(receive(:versions).and_raise(RuntimeError, "boom"))
