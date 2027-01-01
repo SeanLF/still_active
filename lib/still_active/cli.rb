@@ -161,10 +161,8 @@ module StillActive
       # assessment-time failure (a raised lens call) both mean "not assessed":
       # surface them together so neither is a silent hole in the reported coverage.
       unassessable = sbom.unassessable + outcome.failures
-      render_sbom_output(outcome.assessed, unassessable, path, health)
-      warn_unassessable(unassessable)
       # A dependency whose assessment raised was never checked for advisories, so it
-      # goes through the gates as unchecked rather than dropping out of them.
+      # goes through the gates, and into SARIF, as unchecked rather than dropping out.
       # Reader-level unassessables (a private registry, no version) stay out: those
       # are known limits of what can be assessed, not failures.
       failed = outcome.failures.to_h do |failure|
@@ -173,6 +171,8 @@ module StillActive
         # its repository check failed.
         ["#{failure[:ecosystem]}/#{failure[:name]}@#{failure[:version]}", Assessment.from(fields.merge(version_used: failure[:version]))]
       end
+      render_sbom_output(outcome.assessed, failed, unassessable, path, health)
+      warn_unassessable(unassessable)
       check_exit_status(outcome.assessed.merge(failed))
     end
 
@@ -211,7 +211,7 @@ module StillActive
     # --cyclonedx used to error here too, on the grounds that SBOM-in/SBOM-out
     # would need per-ecosystem PURL reconstruction; it is supported now because it
     # turned out not to need any, the input's own PURLs being threaded through.
-    def render_sbom_output(result, unassessable, sbom_path, health)
+    def render_sbom_output(result, failed, unassessable, sbom_path, health)
       config = StillActive.config
       # Same precedence as the native path and as active_output_modes, which is
       # what the "using X, ignoring Y" warning reads from: the two flags must not
@@ -219,7 +219,7 @@ module StillActive
       # SBOM, and the warning must not name a mode other than the one that runs.
       # --baseline is already rejected at the top of run_sbom, before the audit.
       if config.sarif_path
-        emit_sbom_sarif(result, config.sarif_path, sbom_path)
+        emit_sbom_sarif(result.merge(failed), config.sarif_path, sbom_path)
       elsif config.cyclonedx_path
         emit_sbom_cyclonedx(result, config.cyclonedx_path)
       else

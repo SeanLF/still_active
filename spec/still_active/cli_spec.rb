@@ -1356,6 +1356,19 @@ RSpec.describe(StillActive::CLI) do
         .and(output(%r{pypi/flask: advisories could not be checked}).to_stderr))
     end
 
+    it("reports a dependency whose assessment raised as unchecked in SARIF, rather than leaving it out") do
+      failure = {ecosystem: :pypi, name: "flask", version: "2.0.0", reason: :assessment_error, error: "Net::ReadTimeout: timed out"}
+      allow(StillActive::SbomWorkflow).to(receive(:call).and_return(outcome({}, failures: [failure])))
+      captured = nil
+      allow($stdout).to(receive(:puts)) { |arg| captured = arg }
+
+      cli.run(["--sbom=sbom.json", "--sarif=-"])
+
+      results = JSON.parse(captured).dig("runs", 0, "results")
+      expect(results.map { |r| r["ruleId"] }).to(eq(["SA011", "SA011"]))
+      expect(results.map { |r| r.dig("message", "text") }).to(all(include("pypi/flask")))
+    end
+
     it("fails --fail-if-critical on a dependency whose assessment raised, since its repository was never read") do
       failure = {ecosystem: :pypi, name: "flask", version: "2.0.0", reason: :assessment_error, error: "Net::ReadTimeout: timed out"}
       allow(StillActive::SbomWorkflow).to(receive(:call).and_return(outcome({}, failures: [failure])))

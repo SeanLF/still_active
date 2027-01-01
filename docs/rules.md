@@ -1,6 +1,6 @@
 # still_active SARIF Rules
 
-Each finding `still_active --sarif` emits maps to one of the rules below. Rule IDs (`SA001`–`SA010`) are stable across versions; renames or removals are breaking changes.
+Each finding `still_active --sarif` emits maps to one of the rules below. Rule IDs (`SA001`–`SA011`) are stable across versions; renames or removals are breaking changes.
 
 When uploaded via `github/codeql-action/upload-sarif`, findings appear in the GitHub Code Scanning UI and as inline annotations on `Gemfile.lock` in pull requests.
 
@@ -176,10 +176,26 @@ It also fires where recency-based tooling is blind by construction. A package de
 
 ---
 
+## SA011 — Unchecked Dependency {#sa011}
+
+**Triggers when:** a lookup failed, so still_active can't say whether a dependency has known vulnerabilities (`vulnerabilities_checked: false`) or whether its repository is archived (`repository_check: "failed"`). There is one result for each of the two, listing the dependencies, rather than one per dependency: a source outage would otherwise raise hundreds.
+
+**Why it matters:** the findings that lookup would have produced are missing from the run, and Code Scanning closes an alert when its finding disappears. This result says the silence isn't a fix. It can't keep the earlier alert open; the next run that gets an answer brings it back.
+
+A repository nobody can check (`repository_check: "unknowable"`, such as a private one) doesn't count, since a rerun wouldn't change it.
+
+**SARIF level:** `warning` · **security-severity:** *(none)* · **tag:** `maintenance`
+
+**How to fix:** rerun the audit. Most failed lookups are temporary: a rate limit, a timeout, an outage.
+
+**Gating:** `--fail-if-vulnerable` already fails on unchecked vulnerabilities, and `--fail-if-critical` / `--fail-if-warning` on a failed repository check.
+
+**When to suppress:** `--ignore` a dependency to leave it out, or suppress its `activity` signal to leave out its repository check. Dismissing the alert in the UI mutes later ones too, so prefer a rerun.
+
 ---
 
 ## Stability
 
-- Rule IDs are stable. New rules (SA011+) are additive. Existing rule renames/removals would be breaking changes.
+- Rule IDs are stable. New rules (SA012+) are additive. Existing rule renames/removals would be breaking changes.
 - `partialFingerprints` hash `(rule_id, gem_name, advisory_id?)` — version is **not** included, so a `bundle update` that doesn't change which gems are flagged keeps the same alert IDs (no churn in the GitHub Security UI).
 - Rule thresholds: libyear > 1.0 and scorecard < 4.0 live in `lib/still_active/helpers/sarif_helper.rb`; the abandonment cutoff (release older than 3 years) lives in `lib/still_active/config.rb` (`warning_range_end`).

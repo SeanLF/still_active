@@ -8,6 +8,7 @@ require_relative "lockfile_indexer"
 require_relative "activity_helper"
 require_relative "dependency_helper"
 require_relative "constraint_helper"
+require_relative "repository_check"
 require_relative "version_helper"
 
 module StillActive
@@ -23,6 +24,7 @@ module StillActive
 
     LIBYEAR_THRESHOLD = 1.0
     SCORECARD_LOW_THRESHOLD = 4.0
+    UNCHECKED_NAMES_SHOWN = 10
     SECONDS_PER_YEAR = 365 * 24 * 60 * 60 # for the human-readable "in N years"
 
     # result: same hash StillActive::Workflow.call returns (gem_name => gem_data)
@@ -133,7 +135,39 @@ module StillActive
         results.concat(gem_results(gem_name.to_s, data, line_index, lockfile_uri))
       end
       results << ruby_eol_result(ruby_info, ruby_line, lockfile_uri) if ruby_info && ruby_info[:eol]
-      results
+      results.concat(unchecked_results(report, lockfile_uri))
+    end
+
+    # Without these, a failed lookup looks like a clean run, and code scanning
+    # closes the alerts it couldn't confirm. One result per kind of check, not per
+    # dependency: a source outage would otherwise raise hundreds. The conditions
+    # are the gates' own (CLI#warn_unchecked_gate, #warn_unreadable_repository_gate).
+    def unchecked_results(report, lockfile_uri)
+      config = StillActive.config
+      live = report.filter_map do |key, data|
+        name = DependencyHelper.identity(key.to_s, data)
+        [name, data] unless config.ignored_gems.include?(name)
+      end
+
+      advisories = live.select { |_name, data| data[:vulnerabilities_checked] == false }
+      repositories = live.select { |name, data| RepositoryCheck.failed?(data) && !config.suppressions.suppressed?(gem: name, signal: :activity) }
+
+      [
+        unchecked_result("advisories", "Known vulnerabilities", advisories, lockfile_uri),
+        unchecked_result("repository", "Whether the repository is archived", repositories, lockfile_uri)
+      ].compact
+    end
+
+    def unchecked_result(check, subject, dependencies, lockfile_uri)
+      names = dependencies.map(&:first).uniq.sort
+      return if names.empty?
+
+      shown = names.first(UNCHECKED_NAMES_SHOWN).join(", ")
+      more = names.size - UNCHECKED_NAMES_SHOWN
+      shown += " and #{more} more" if more.positive?
+      # Fingerprinted by check alone, so the alert survives a different set of
+      # dependencies failing next time.
+      result("SA011", check, "#{subject} could not be checked for #{shown}. Rerun the audit; until then, a missing or closed alert for these is not a fix.", location_for(nil, {}, lockfile_uri))
     end
 
     # `name` is the hash key: the bare gem name natively, the composite
