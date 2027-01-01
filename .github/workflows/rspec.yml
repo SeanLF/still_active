@@ -35,7 +35,16 @@ jobs:
         COVERAGE: ${{ matrix.ruby == '3.4' && '1' || '' }}
 
   floors:
-    name: Dependency floors (min versions)
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        # Branch protection requires this name.
+        - name: Dependency floors (min versions)
+        # An old dependency can break on a new Ruby while passing on the oldest.
+        - name: Dependency floors (newest Ruby)
+          ruby: '4.1'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -46,10 +55,10 @@ jobs:
       run: |
         version=$(ruby -e 'lower = Gem::Specification.load("still_active.gemspec").required_ruby_version.requirements.select { |op, _| op == ">=" }.map(&:last).min; puts lower.segments.first(2).join(".")')
         echo "version=$version" >> "$GITHUB_OUTPUT"
-    - name: Set up minimum supported Ruby
+    - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: ${{ steps.ruby.outputs.version }}
+        ruby-version: ${{ matrix.ruby || steps.ruby.outputs.version }}
     # Gemfile.floors pins every runtime dep with a declared floor to that floor.
     # Red here means a floor in still_active.gemspec is too low and needs bumping.
     - name: Install declared floor versions
