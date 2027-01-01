@@ -31,6 +31,7 @@ module StillActive
       lines << ""
       lines << summary_line(result)
       lines << ruby_summary_line(ruby_info) if ruby_info
+      lines << alternatives_hint if result.each_value.any? { alternatives_hint?(it) }
       lines.join("\n")
     end
 
@@ -40,7 +41,12 @@ module StillActive
     # "gems" for a native Ruby audit -- calling npm/cargo/go packages "gems" is a
     # Ruby-ism that reads wrong cross-ecosystem.
     def dependency_noun(result)
-      (result.each_value.any? { |data| data[:ecosystem] }) ? "dependencies" : "gems"
+      cross_ecosystem = result.each_value.any? { |data| data[:ecosystem] }
+      if result.size == 1
+        cross_ecosystem ? "dependency" : "gem"
+      else
+        cross_ecosystem ? "dependencies" : "gems"
+      end
     end
 
     def build_row(name, data)
@@ -298,15 +304,24 @@ module StillActive
     end
 
     def alternatives_line(data)
-      level = ActivityHelper.activity_level(data)
-      return unless [:archived, :critical].include?(level)
+      return unless replaceable?(data)
 
       leads = data[:alternatives]
-      if leads && !leads.empty?
-        AnsiHelper.dim("  ↳ leads (Ruby Toolbox): #{leads.join(" · ")} (verify fit)")
-      elsif !StillActive.config.alternatives
-        AnsiHelper.dim("  ↳ run with --alternatives for maintained replacements")
-      end
+      AnsiHelper.dim("  ↳ leads (Ruby Toolbox): #{leads.join(" · ")} (verify fit)") if leads && !leads.empty?
+    end
+
+    def replaceable?(data)
+      [:archived, :critical].include?(ActivityHelper.activity_level(data))
+    end
+
+    # Ruby Toolbox only covers gems, and a transitive gem is its parent's to
+    # replace, so neither gets leads to point at.
+    def alternatives_hint?(data)
+      !StillActive.config.alternatives && data[:ecosystem].nil? && data[:direct] != false && replaceable?(data)
+    end
+
+    def alternatives_hint
+      AnsiHelper.dim("Run with --alternatives for maintained replacements")
     end
 
     # For a flagged transitive gem, name the direct dependency that pulls it in,
@@ -340,6 +355,12 @@ module StillActive
       end
     end
 
+    # "2 active, 1 archived": the non-zero counts, or nil when there are none.
+    def counts(by_label)
+      present = by_label.select { |_, count| count.positive? }
+      present.map { |label, count| "#{count} #{label}" }.join(", ") unless present.empty?
+    end
+
     # Reuse the same digest the JSON output emits so the human summary line can
     # never drift from the machine one (the #63 "computed two ways" trap). The
     # terminal keeps a coarser grouping (critical folds into stale) and adds its
@@ -351,12 +372,12 @@ module StillActive
       archived = summary[:activity][:archived]
       yanked = result.each_value.count { |d| d[:version_yanked] }
 
-      parts = ["#{summary[:total_gems]} #{dependency_noun(result)}: #{summary[:up_to_date]} up to date, #{summary[:outdated]} outdated"]
-      parts.last << ", #{yanked} yanked" if yanked > 0
-      activity = "#{active} active, #{stale} stale"
-      activity << ", #{archived} archived" if archived > 0
-      parts << activity
-      parts << "#{summary[:vulnerabilities]} vulnerabilities"
+      versions = counts("up to date" => summary[:up_to_date], "outdated" => summary[:outdated], "yanked" => yanked)
+      parts = [["#{summary[:total_gems]} #{dependency_noun(result)}", versions].compact.join(": ")]
+      activity = counts("active" => active, "stale" => stale, "archived" => archived)
+      parts << activity if activity
+      # Always shown: zero vulnerabilities is an answer, not noise.
+      parts << "#{summary[:vulnerabilities]} #{(summary[:vulnerabilities] == 1) ? "vulnerability" : "vulnerabilities"}"
       parts.last << " (#{summary[:vulnerabilities_unchecked]} unchecked)" if summary[:vulnerabilities_unchecked] > 0
       checks = summary[:repository_checks]
       unchecked = checks[:failed] + checks[:unknowable]

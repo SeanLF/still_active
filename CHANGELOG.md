@@ -5,6 +5,7 @@
 ### Changed
 
 - **Ruby 3.4 is now the minimum.** Ruby 3.3 reaches end of life at the end of March 2027. On Ruby 3.3, RubyGems and Bundler keep installing 3.2.0. Ruby 4.1 is now tested in CI.
+- **Less repetition in the terminal output.** The `--alternatives` hint prints once at the end instead of under every archived gem, and no longer appears in an `--sbom` audit, where the flag does nothing. The summary line leaves out zero counts, except `0 vulnerabilities`.
 
 ## [3.2.0] - 2026-09-24
 
