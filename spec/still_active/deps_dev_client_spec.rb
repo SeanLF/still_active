@@ -242,7 +242,7 @@ RSpec.describe(StillActive::DepsDevClient) do
       stub_request(:get, %r{/systems/go/packages/github\.com%2Fgolang%2Fprotobuf\z})
         .to_return(status: 200, headers: {"Content-Type" => "application/json"}, body: package_body(versions))
       stub_request(:get, %r{/systems/npm/packages/left-pad\z})
-        .to_return(status: 200, headers: {"Content-Type" => "application/json"}, body: package_body(versions.map { _1.merge("versionKey" => {"version" => _1.dig("versionKey", "version").delete_prefix("v")}) }))
+        .to_return(status: 200, headers: {"Content-Type" => "application/json"}, body: package_body(versions.map { it.merge("versionKey" => {"version" => it.dig("versionKey", "version").delete_prefix("v")}) }))
 
       expect(described_class.default_version_info(name: "github.com/golang/protobuf", system: :go))
         .to(include(version: "v1.5.4", deprecated: true, deprecation_reason: "Module deprecated: Use x instead."))

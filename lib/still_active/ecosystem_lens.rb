@@ -322,7 +322,7 @@ module StillActive
       # fetch only enriches CVSS/title. A failed enrichment must not drop the
       # count to zero and read a known-vulnerable dep as clean, so a key whose
       # detail can't be loaded still contributes a minimal advisory.
-      deps_dev = advisory_keys.map { DepsDevClient.advisory_detail(advisory_id: _1) || {id: _1, source: "deps.dev"} }
+      deps_dev = advisory_keys.map { DepsDevClient.advisory_detail(advisory_id: it) || {id: it, source: "deps.dev"} }
       # No ruby-advisory-db here: that database is Ruby-only and the native
       # Bundler path already merges it. Cross-ecosystem advisories come from
       # deps.dev/OSV, which covers every system the lens serves.

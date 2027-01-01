@@ -51,7 +51,7 @@ RSpec.describe(StillActive::GithubClient) do
       [Octokit::InternalServerError, Octokit::AbuseDetected].each do |error|
         allow(client).to(receive(:repository).and_raise(error))
         expect { described_class.repo_signals(owner: owner, name: name) }
-          .to(raise_error(StillActive::RepoSignalsUnavailable) { expect(_1).not_to(be_a(StillActive::RepoAccessDenied)) }.and(output.to_stderr))
+          .to(raise_error(StillActive::RepoSignalsUnavailable) { expect(it).not_to(be_a(StillActive::RepoAccessDenied)) }.and(output.to_stderr))
       end
     end
 

@@ -167,7 +167,7 @@ RSpec.describe(StillActive::Workflow) do
 
         data = result["rack"]
         expect(data[:vulnerability_count]).to(eq(1))
-        expect(data[:vulnerabilities].map { _1[:source] }).to(eq(["ruby-advisory-db"]))
+        expect(data[:vulnerabilities].map { it[:source] }).to(eq(["ruby-advisory-db"]))
       end
 
       it("keeps a confirmed advisory as a minimal entry when its deps.dev detail fetch fails, rather than dropping it and reading the gem as clean") do
@@ -531,8 +531,7 @@ RSpec.describe(StillActive::Workflow) do
       end
 
       it("sends Basic auth when Bundler.settings has user:password credentials") do
-        allow(Bundler.settings).to(receive(:[]).with(source_uri).and_return("alice:secret"))
-        allow(Bundler.settings).to(receive(:[]).with("my-org.jfrog.io").and_return(nil))
+        allow(Bundler.settings).to(receive(:credentials_for).with(URI(source_uri)).and_return("alice:secret"))
         stub_request(:get, versions_api_url)
           .with(headers: {"Authorization" => /^Basic /})
           .to_return(status: 200, body: artifactory_versions.to_json, headers: {"Content-Type" => "application/json"})

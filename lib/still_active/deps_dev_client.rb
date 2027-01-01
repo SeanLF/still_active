@@ -88,7 +88,7 @@ module StillActive
     # with clear_prefetch.
     def prefetch_versions(keys)
       @prefetched = {}
-      keys.uniq.each_slice(BATCH_LIMIT) { prefetch_batch(_1) }
+      keys.uniq.each_slice(BATCH_LIMIT) { prefetch_batch(it) }
     rescue => e
       # An optimisation must never abort the audit: whatever didn't prefetch is
       # fetched per version as before.
@@ -156,7 +156,7 @@ module StillActive
       rescue HttpHelper::Unavailable
         HttpHelper.get_json(BASE_URI, path, strict: true, cache: false)
       end
-      Array(body.is_a?(Hash) ? body["versions"] : nil).filter_map { _1["publishedAt"] if _1.is_a?(Hash) && _1["publishedAt"].is_a?(String) }.max
+      Array(body.is_a?(Hash) ? body["versions"] : nil).filter_map { it["publishedAt"] if it.is_a?(Hash) && it["publishedAt"].is_a?(String) }.max
     end
 
     # The newest non-prerelease version by version number (not publishedAt: a
@@ -296,7 +296,7 @@ module StillActive
 
       records.each do |path, record|
         @prefetched[path] = record
-        uri = BASE_URI.dup.tap { _1.path = path }
+        uri = BASE_URI.dup.tap { it.path = path }
         HttpCache.write(HttpCache.key("GET", uri), record) if HttpCache.ttl(uri, {})
       end
     end

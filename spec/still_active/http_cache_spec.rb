@@ -62,14 +62,14 @@ RSpec.describe(StillActive::HttpCache) do
     StillActive.config.http_cache = false
     2.times { StillActive::HttpHelper.get_json(deps_dev, "/v3alpha/advisories/off") }
 
-    %w[down none auth off].each { expect(a_request(:get, "https://api.deps.dev/v3alpha/advisories/#{_1}")).to(have_been_made.twice) }
+    %w[down none auth off].each { expect(a_request(:get, "https://api.deps.dev/v3alpha/advisories/#{it}")).to(have_been_made.twice) }
     expect(a_request(:get, "https://gitlab.com/api/v4/projects/x")).to(have_been_made.twice)
   end
 
   it("reads a corrupt entry as a miss") do
     stub = stub_request(:get, "https://api.deps.dev/v3alpha/advisories/GHSA-x").to_return(json({"title" => "t"}))
     StillActive::HttpHelper.get_json(deps_dev, "/v3alpha/advisories/GHSA-x")
-    Dir.glob(File.join(described_class.directory, "*", "*.json")).each { File.write(_1, "{not json") }
+    Dir.glob(File.join(described_class.directory, "*", "*.json")).each { File.write(it, "{not json") }
 
     expect(StillActive::HttpHelper.get_json(deps_dev, "/v3alpha/advisories/GHSA-x")).to(eq("title" => "t"))
     expect(stub).to(have_been_requested.twice)

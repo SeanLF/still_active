@@ -51,7 +51,7 @@ RSpec.describe(StillActive::Diff) do
         )
       )
 
-      kinds = diff.regressions.map { [_1.kind, _1.gem] }
+      kinds = diff.regressions.map { [it.kind, it.gem] }
       expect(kinds).to(include([:repository_unchecked, "foo"], [:repository_unchecked, "baz"], [:new_gem_repository_check_failed, "bar"]))
       expect(kinds.map(&:last)).not_to(include("go_x"))
       expect(described_class.suppressible_signal(:repository_unchecked)).to(eq(:activity))

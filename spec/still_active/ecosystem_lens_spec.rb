@@ -18,7 +18,7 @@ RSpec.describe(StillActive::EcosystemLens) do
   # locked version's publishedAt, the libyear input).
   def stub_version(advisory_keys: [], source_repo: nil, published_at: nil, licenses: nil)
     links = source_repo ? [{"label" => "SOURCE_REPO", "url" => source_repo}] : []
-    body = {"advisoryKeys" => advisory_keys.map { {"id" => _1} }, "links" => links, "publishedAt" => published_at}
+    body = {"advisoryKeys" => advisory_keys.map { {"id" => it} }, "links" => links, "publishedAt" => published_at}
     body["licenses"] = licenses if licenses
     stub_request(:get, %r{api\.deps\.dev/v3alpha/systems/[^/]+/packages/.+/versions/.+})
       .to_return(status: 200, headers: {"Content-Type" => "application/json"}, body: body.to_json)
@@ -336,7 +336,7 @@ RSpec.describe(StillActive::EcosystemLens) do
       result = described_class.assess(ecosystem: :npm, name: "leaky", version: "0.1.0")
 
       expect(result[:vulnerability_count]).to(eq(2))
-      expect(result[:vulnerabilities].map { _1[:id] }).to(contain_exactly("GHSA-aaaa", "GHSA-bbbb"))
+      expect(result[:vulnerabilities].map { it[:id] }).to(contain_exactly("GHSA-aaaa", "GHSA-bbbb"))
       expect(StillActive::StatusHelper.gem_status(result)).to(eq(:vulnerable))
     end
 

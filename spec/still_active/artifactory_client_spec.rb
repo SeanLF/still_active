@@ -216,8 +216,7 @@ RSpec.describe(StillActive::ArtifactoryClient) do
       end
 
       it("URL-decodes Bundler credentials before Basic auth") do
-        allow(Bundler.settings).to(receive(:[]).with(source_uri).and_return("user%40example.com:pa%3Ass"))
-        allow(Bundler.settings).to(receive(:[]).with("my-org.jfrog.io").and_return(nil))
+        allow(Bundler.settings).to(receive(:credentials_for).with(URI(source_uri)).and_return("user%40example.com:pa%3Ass"))
         api_body = [{"number" => "1.0.0", "prerelease" => false, "created_at" => "2025-06-01T00:00:00Z"}]
         stub_request(:get, versions_api_url)
           .with(headers: {"Authorization" => "Basic #{["user@example.com:pa:ss"].pack("m0")}"})
@@ -229,8 +228,7 @@ RSpec.describe(StillActive::ArtifactoryClient) do
       end
 
       it("sends Basic auth on AQL fallback when Bundler credentials are set") do
-        allow(Bundler.settings).to(receive(:[]).with(source_uri).and_return("alice:secret"))
-        allow(Bundler.settings).to(receive(:[]).with("my-org.jfrog.io").and_return(nil))
+        allow(Bundler.settings).to(receive(:credentials_for).with(URI(source_uri)).and_return("alice:secret"))
         stub_request(:get, versions_api_url).to_return(status: 404)
         aql_body = {"results" => [{"name" => "private_gem-1.0.0.gem", "created" => "2025-06-01T00:00:00Z"}]}
         stub_request(:post, aql_url)

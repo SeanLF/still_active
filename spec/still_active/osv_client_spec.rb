@@ -260,7 +260,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "4.0.1")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
     end
 
     it("matches the query result on aliases, so a CVE-keyed advisory is not dropped as absent") do
@@ -271,7 +271,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "4.0.1")
 
-      expect(kept.map { _1[:id] }).to(eq(["CVE-2026-14257"]))
+      expect(kept.map { it[:id] }).to(eq(["CVE-2026-14257"]))
     end
 
     it("keeps the advisory when the query request fails (a transport error is not an all-clear)") do
@@ -281,7 +281,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "1.1.18")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
     end
 
     it("keeps the advisory when OSV has no record for it (nothing to check the query against)") do
@@ -290,7 +290,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "1.1.18")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-unknown"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-unknown"]))
     end
 
     it("keeps the advisory when its record does not name the package under our name (spelling mismatch)") do
@@ -306,7 +306,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :pypi, name: "zope-interface", version: "5.0.0")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-norm"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-norm"]))
     end
 
     it("never drops a ruby-advisory-db advisory: radb matches versions itself and is the Ruby authority") do
@@ -324,7 +324,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :rubygems, name: "rack", version: "2.2.6.4")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-radb", "GHSA-merged"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-radb", "GHSA-merged"]))
     end
 
     # OSV's genuine all-clear is a bare `{}`, so no 200 body carries a marker that
@@ -352,7 +352,7 @@ RSpec.describe(StillActive::OsvClient) do
 
         kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "1.1.18")
 
-        expect(kept.map { _1[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
+        expect(kept.map { it[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
       end
     end
 
@@ -417,7 +417,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "1.1.18")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-nover"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-nover"]))
     end
 
     it("matches on OSV's own id for the record, not just the id deps.dev keyed it by") do
@@ -431,7 +431,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "4.0.1")
 
-      expect(kept.map { _1[:id] }).to(eq(["CVE-2026-14257"]))
+      expect(kept.map { it[:id] }).to(eq(["CVE-2026-14257"]))
     end
 
     it("keeps every advisory when the confirmation pass itself raises (the workflow rescue would strip the gem)") do
@@ -442,7 +442,7 @@ RSpec.describe(StillActive::OsvClient) do
       kept = nil
       expect { kept = described_class.enrich(advisories, ecosystem: :npm, name: "brace-expansion", version: "1.1.18") }
         .not_to(raise_error)
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-mh99-v99m-4gvg"]))
     end
 
     it("issues no query when no version is supplied (callers that only want enrichment)") do
@@ -451,7 +451,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :pypi, name: "protobuf")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-8gq9-2x98-w8hf"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-8gq9-2x98-w8hf"]))
       expect(a_request(:post, "https://api.osv.dev/v1/query")).not_to(have_been_made)
     end
 
@@ -461,7 +461,7 @@ RSpec.describe(StillActive::OsvClient) do
 
       kept = described_class.enrich(advisories, ecosystem: :conda, name: "widget", version: "1.0.0")
 
-      expect(kept.map { _1[:id] }).to(eq(["GHSA-x"]))
+      expect(kept.map { it[:id] }).to(eq(["GHSA-x"]))
       expect(a_request(:post, "https://api.osv.dev/v1/query")).not_to(have_been_made)
     end
   end

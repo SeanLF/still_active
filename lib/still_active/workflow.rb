@@ -67,7 +67,7 @@ module StillActive
         StillActive.config.github_oauth_token
         # Every pinned gem's deps.dev version record in one batch request, rather
         # than one GET each. The same names the per-gem lookups already send.
-        DepsDevClient.prefetch_versions(StillActive.config.gems.filter_map { [:rubygems, _1[:name], _1[:version]] if _1[:version] })
+        DepsDevClient.prefetch_versions(StillActive.config.gems.filter_map { [:rubygems, it[:name], it[:version]] if it[:version] })
         barrier = Async::Barrier.new
         semaphore = Async::Semaphore.new(StillActive.config.parallelism, parent: barrier)
         result_object = {}
@@ -119,7 +119,7 @@ module StillActive
         # consumer (JSON, SARIF, the baseline diff) gets a stable, diffable order.
         # Every pass over the hashes is done; from here on consumers read the
         # finished Assessment.
-        result_object.sort_by { |name, _| name }.to_h.transform_values { Assessment.from(_1) }
+        result_object.sort_by { |name, _| name }.to_h.transform_values { Assessment.from(it) }
       end
       task.wait
     ensure

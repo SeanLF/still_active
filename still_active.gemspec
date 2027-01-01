@@ -26,10 +26,10 @@ Gem::Specification.new do |spec|
     "don't, and folds their version, CVE, and libyear checks into one report."
   spec.homepage = "https://github.com/SeanLF/still_active"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 3.3.0"
+  spec.required_ruby_version = ">= 3.4.0"
   # Gem::Resolver::APISet::GemParser, which parses the RubyGems compact index for
-  # the Artifactory client, first shipped in RubyGems 3.2.3. Ruby 3.3.0 bundles
-  # 3.5.3, so this is documentation of the real dependency rather than a bound
+  # the Artifactory client, first shipped in RubyGems 3.2.3. Ruby 3.4.0 bundles
+  # 3.6.2, so this is documentation of the real dependency rather than a bound
   # anyone can trip.
   spec.required_rubygems_version = ">= 3.2.3"
 

@@ -47,7 +47,7 @@ module StillActive
     # Seconds to cache this request's answer for, or nil to not cache it.
     def ttl(uri, headers)
       return unless StillActive.config.http_cache
-      return if headers.keys.any? { _1.to_s.casecmp?("Authorization") }
+      return if headers.keys.any? { it.to_s.casecmp?("Authorization") }
 
       RULES.find { |host, pattern, _| uri.host == host && uri.path.match?(pattern) }&.last
     end
@@ -101,7 +101,7 @@ module StillActive
 
       @swept = true
       cutoff = Time.now - MAX_AGE
-      Dir.glob(File.join(directory, "*", "*.{json,tmp}")).each { File.delete(_1) if File.mtime(_1) < cutoff }
+      Dir.glob(File.join(directory, "*", "*.{json,tmp}")).each { File.delete(it) if File.mtime(it) < cutoff }
     rescue SystemCallError
       nil
     end

@@ -90,8 +90,8 @@ module StillActive
     # The worst tier across a gem's CEILING findings (exact-pins are a milder
     # hazard, not poison, and don't carry a tier), or nil when there are none.
     def worst_severity(findings)
-      tiers = findings.filter_map { constraint_severity(_1) if _1[:kind] == :ceiling }
-      tiers.max_by { SEVERITY.index(_1) }
+      tiers = findings.filter_map { constraint_severity(it) if it[:kind] == :ceiling }
+      tiers.max_by { SEVERITY.index(it) }
     end
 
     # For the --fail-if-poison[=TIER] gate: is `severity` at or above `threshold`?

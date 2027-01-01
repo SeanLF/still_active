@@ -48,7 +48,7 @@ module StillActive
     # Close and forget every pooled connection. Specs call it between examples,
     # since a pooled connection holds WebMock's fake socket.
     def reset_connections!
-      pool.each_value { |idle| idle.each { close(_1) } }
+      pool.each_value { |idle| idle.each { close(it) } }
       @pool = nil
     end
 
