@@ -70,7 +70,7 @@ module StillActive
     end
 
     def add_ignore_option(opts)
-      opts.on("--ignore=GEM,GEM2,...", Array, "Gem(s) to exclude from pass/fail checks") do |value|
+      opts.on("--ignore=GEM,GEM2,...", Array, "Gem(s) to exclude from pass/fail checks; with --sbom, ecosystem/name (or just the name, if only one ecosystem has it)") do |value|
         StillActive.config { |config| config.ignored_gems = value }
       end
     end

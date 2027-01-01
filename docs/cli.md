@@ -38,7 +38,7 @@ Usage: still_active [options]
         --fail-if-poison[=TIER]      Exit 1 on a poison-pill at or above TIER (note|warning|critical; default warning)
         --fail-if-language-ceiling[=TIER]
                                      Exit 1 on a language-runtime ceiling (Ruby/Python; default: EOL-forced only; =note also gates latest-not-yet)
-        --ignore=GEM,GEM2,...        Exclude gems from pass/fail checks (still shown in output)
+        --ignore=GEM,GEM2,...        Exclude gems from pass/fail checks (still shown in output); with --sbom, ecosystem/name (or just the name, if only one ecosystem has it)
         --critical-warning-emoji=EMOJI
         --futurist-emoji=EMOJI
         --success-emoji=EMOJI
