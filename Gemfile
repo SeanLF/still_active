@@ -12,7 +12,8 @@ group :development, :test do
   gem "json_schemer"
   gem "rake", ">= 13.0"
   gem "rspec", ">= 4.0.0.beta1"
-  gem "simplecov", "~> 1.3", require: false
+  # 1.4 needs Ruby 3.4; lift this when Ruby 3.3 support is dropped.
+  gem "simplecov", "~> 1.3.2", require: false
   gem "standard"
   gem "standard-rspec"
   gem "vcr"
