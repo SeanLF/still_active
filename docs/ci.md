@@ -22,7 +22,7 @@ If you'd rather pin `still_active` in your `Gemfile`, run it directly:
       - run: bundle exec still_active --sarif
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with: { sarif_file: still_active.sarif.json }
 ```
@@ -55,8 +55,8 @@ jobs:
   dependency-review:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
           show-openssf-scorecard: true
@@ -64,7 +64,7 @@ jobs:
   maintenance-review:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: ".ruby-version", bundler-cache: true }
       - uses: SeanLF/still_active-action@v0

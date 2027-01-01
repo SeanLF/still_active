@@ -20,7 +20,7 @@ Gem::Specification.new do |spec|
     "Handles rubygems, git, path, GitHub Packages, and JFrog Artifactory sources. " \
     "Outputs coloured terminal tables, markdown, JSON (with a versioned, contract-tested schema), " \
     "SARIF for GitHub code scanning, and a CycloneDX SBOM. " \
-    "CI quality gates (--fail-if-critical / -warning / -vulnerable / -outdated / -poison / -language-ceiling) " \
+    "CI quality gates (--fail-if-critical / -warning / -vulnerable / -outdated / -poison / -language-ceiling / -deprecated) " \
     "with granular, committed suppression via .still_active.yml. " \
     "Complements bundle outdated, bundler-audit, and libyear-bundler by adding the maintenance signal they " \
     "don't, and folds their version, CVE, and libyear checks into one report."

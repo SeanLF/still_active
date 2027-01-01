@@ -1,6 +1,6 @@
 # still_active SARIF Rules
 
-Each finding `still_active --sarif` emits maps to one of the rules below. Rule IDs (`SA001`–`SA009`) are stable across versions; renames or removals are breaking changes.
+Each finding `still_active --sarif` emits maps to one of the rules below. Rule IDs (`SA001`–`SA010`) are stable across versions; renames or removals are breaking changes.
 
 When uploaded via `github/codeql-action/upload-sarif`, findings appear in the GitHub Code Scanning UI and as inline annotations on `Gemfile.lock` in pull requests.
 
@@ -180,6 +180,6 @@ It also fires where recency-based tooling is blind by construction. A package de
 
 ## Stability
 
-- Rule IDs are stable. New rules (SA010+) are additive. Existing rule renames/removals would be breaking changes.
+- Rule IDs are stable. New rules (SA011+) are additive. Existing rule renames/removals would be breaking changes.
 - `partialFingerprints` hash `(rule_id, gem_name, advisory_id?)` — version is **not** included, so a `bundle update` that doesn't change which gems are flagged keeps the same alert IDs (no churn in the GitHub Security UI).
 - Rule thresholds: libyear > 1.0 and scorecard < 4.0 live in `lib/still_active/helpers/sarif_helper.rb`; the abandonment cutoff (release older than 3 years) lives in `lib/still_active/config.rb` (`warning_range_end`).
