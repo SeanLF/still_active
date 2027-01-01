@@ -150,7 +150,15 @@ module StillActive
         checked = false
         nil
       end
-      default = DepsDevClient.default_version_info(name: name, system: ecosystem)
+      # No repository link because deps.dev couldn't answer is a failed check, which a
+      # rerun may fix, unlike a package that links to no repository.
+      project_lookup_failed = !checked
+      default = begin
+        DepsDevClient.default_version_info(name: name, system: ecosystem, strict: true)
+      rescue HttpHelper::Unavailable
+        project_lookup_failed = true
+        nil
+      end
       # Recover the repo from the default version when the exact locked version
       # isn't indexed (yanked/normalization mismatch): otherwise its project link
       # vanishes and a still-fresh package date would read a false :ok with
@@ -162,9 +170,6 @@ module StillActive
       # transient miss. Flag it so status reads :unknown rather than letting the still-
       # fresh PACKAGE date report a nonexistent version as :ok.
       version_unresolved = checked && info.nil? && !default.nil?
-      # No link because deps.dev couldn't answer is a failed check, which a rerun may
-      # fix, unlike a package that links to no repository.
-      project_lookup_failed = !checked
       project_id = info&.dig(:project_id) || begin
         project_id_from(name, ecosystem, default)
       rescue HttpHelper::Unavailable

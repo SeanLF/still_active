@@ -445,6 +445,16 @@ RSpec.describe(StillActive::EcosystemLens) do
       expect(result).to(include(repository_check: "failed", vulnerabilities_checked: true))
     end
 
+    it("marks it failed when the version record has no link and the package listing couldn't answer") do
+      allow(StillActive::DepsDevClient).to(receive(:version_info).and_return({advisory_keys: [], project_id: nil}))
+      stub_request(:get, %r{api\.deps\.dev/v3alpha/systems/npm/packages/express\z}).to_return(status: 503)
+
+      result = nil
+      expect { result = described_class.assess(ecosystem: :npm, name: "express", version: "1.0.0") }.to(output(/503/).to_stderr)
+
+      expect(result).to(include(repository_check: "failed", vulnerabilities_checked: true))
+    end
+
     it("keeps a package deps.dev links to no repository unknowable") do
       allow(StillActive::DepsDevClient).to(receive_messages(default_version_info: {version: "1.0.0"}, version_info: {advisory_keys: [], project_id: nil}))
 
