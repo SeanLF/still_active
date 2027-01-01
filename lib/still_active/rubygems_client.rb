@@ -13,9 +13,10 @@ module StillActive
     BASE_URI = URI("https://rubygems.org/")
 
     # Every published version, newest first, as rubygems.org serves them; [] when
-    # the gem doesn't exist or the lookup failed (HttpHelper has warned).
-    def versions(gem_name, base: BASE_URI, headers: {})
-      body = HttpHelper.get_json(base, "#{base.path.chomp("/")}/api/v1/versions/#{encode(gem_name)}.json", headers: headers)
+    # the gem doesn't exist or the lookup failed (HttpHelper has warned). `strict:`
+    # raises HttpHelper::Unavailable on a failure instead.
+    def versions(gem_name, base: BASE_URI, headers: {}, strict: false)
+      body = HttpHelper.get_json(base, "#{base.path.chomp("/")}/api/v1/versions/#{encode(gem_name)}.json", headers: headers, strict: strict)
       body.is_a?(Array) ? body : []
     end
 

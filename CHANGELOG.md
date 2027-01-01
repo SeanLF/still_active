@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Gems installed through a mirror now get their repository checked.** A Gemfile that uses `gem.coop` or a company proxy had its gems read as private, so an archived one wasn't reported: on one such app, 200 of 257 gems went unchecked and three archived gems were missed. still_active now asks deps.dev whether the file's checksum is one rubygems.org published under that name and version. A match is checked like any public gem; a private gem that only shares a public gem's name still isn't. Only the checksum is sent for this. Versions still come from the mirror. If deps.dev can't answer, the check counts as failed. More archived gems may be reported, so a run with `--fail-if-critical` or `--fail-if-warning` that passed can now fail.
+
 ## [3.3.0] - 2027-01-01
 
 **Upgrading from 3.2:** this needs Ruby 3.4 or newer. A run that passed can now fail when RubyGems or deps.dev is down: a dependency whose repository couldn't be looked up now fails `--fail-if-critical` and `--fail-if-warning`. A rerun usually clears it.
