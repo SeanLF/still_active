@@ -531,8 +531,7 @@ RSpec.describe(StillActive::Workflow) do
       end
 
       it("sends Basic auth when Bundler.settings has user:password credentials") do
-        allow(Bundler.settings).to(receive(:[]).with(source_uri).and_return("alice:secret"))
-        allow(Bundler.settings).to(receive(:[]).with("my-org.jfrog.io").and_return(nil))
+        allow(Bundler.settings).to(receive(:credentials_for).with(URI(source_uri)).and_return("alice:secret"))
         stub_request(:get, versions_api_url)
           .with(headers: {"Authorization" => /^Basic /})
           .to_return(status: 200, body: artifactory_versions.to_json, headers: {"Content-Type" => "application/json"})
