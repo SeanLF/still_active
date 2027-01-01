@@ -105,11 +105,12 @@ module StillActive
     # a still-active package isn't mis-read as dormant. The version is exposed (not
     # just the date) so a caller can recover the package's repo link from it when
     # an exact locked version isn't indexed (yanked/normalization mismatch).
-    def default_version_info(name:, system: :rubygems)
+    def default_version_info(name:, system: :rubygems, strict: false)
       return if name.nil?
 
       path = "/v3alpha/systems/#{encode(system)}/packages/#{encode(name)}"
-      body = HttpHelper.get_json(BASE_URI, path)
+      # strict: a failure raises HttpHelper::Unavailable instead of reading as a 404.
+      body = HttpHelper.get_json(BASE_URI, path, strict: strict)
       return if body.nil?
 
       versions = body["versions"]
