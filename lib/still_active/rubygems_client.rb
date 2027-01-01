@@ -19,9 +19,11 @@ module StillActive
       body.is_a?(Array) ? body : []
     end
 
-    # The gem's metadata (homepage_uri, source_code_uri, downloads, ...), or nil.
+    # The gem's metadata (homepage_uri, source_code_uri, downloads, ...), or nil
+    # when there's no such gem. A failed lookup raises HttpHelper::Unavailable, so a
+    # caller can tell it from a gem that lists no repository.
     def info(gem_name)
-      body = HttpHelper.get_json(BASE_URI, "/api/v1/gems/#{encode(gem_name)}.json")
+      body = HttpHelper.get_json(BASE_URI, "/api/v1/gems/#{encode(gem_name)}.json", strict: true)
       body if body.is_a?(Hash)
     end
 

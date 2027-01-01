@@ -163,12 +163,17 @@ module StillActive
     def gem_info_rubygems(gem_name:, gem_version:, result_object:, source_uri:, advisory_db: nil, ruby_range: nil)
       vs = versions(gem_name: gem_name, source_uri: source_uri)
       repo_info = repository_info(gem_name: gem_name, versions: vs, source_uri: source_uri)
-      signals = repo_signals(
-        source: repo_info[:source],
-        repository_owner: repo_info[:owner],
-        repository_name: repo_info[:name],
-        public: public_source?(source_uri)
-      )
+      signals =
+        if repo_info[:lookup_failed]
+          {check: "failed"}
+        else
+          repo_signals(
+            source: repo_info[:source],
+            repository_owner: repo_info[:owner],
+            repository_name: repo_info[:name],
+            public: public_source?(source_uri)
+          )
+        end
       commit_date = signals[:last_commit_date]
       archived = signals[:archived]
       last_release = VersionHelper.find_version(versions: vs, pre_release: false)
@@ -532,12 +537,16 @@ module StillActive
       "#{host}/#{repo[:owner]}/#{repo[:name]}"
     end
 
+    # lookup_failed: true when RubyGems couldn't say where the repository is, which
+    # a rerun may fix, unlike a gem that lists none.
     def repository_info(gem_name:, versions:, source_uri: nil)
       valid_repository_url =
         installed_gem_urls(gem_name: gem_name).find { |url| Repository.valid?(url: url) } ||
         rubygems_versions_repository_url(versions: versions).find { |url| Repository.valid?(url: url) } ||
         public_rubygems_repository_url(gem_name: gem_name, source_uri: source_uri)
       Repository.url_with_owner_and_name(url: valid_repository_url)
+    rescue HttpHelper::Unavailable
+      Repository.url_with_owner_and_name(url: nil).merge(lookup_failed: true)
     end
 
     # Locally-installed gem metadata and the gem's own version payload are

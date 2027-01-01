@@ -18,6 +18,8 @@ module StillActive
   #   "failed"      a service couldn't answer (a rate limit, an error, a refused
   #                 token) and none other said; a rerun may help, so the activity
   #                 gates fail closed on it
+  #                 (A caller also says "failed" when the lookup of where the
+  #                 repository is failed, before there is one to ask about.)
   #   "unknowable"  no service can say: the host has no archived state we can
   #                 read, there's no repository to ask about, or every service
   #                 asked didn't know it (ecosyste.ms hasn't crawled it, the forge

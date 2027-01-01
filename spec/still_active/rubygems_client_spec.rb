@@ -53,11 +53,11 @@ RSpec.describe(StillActive::RubygemsClient) do
     end
 
     # Gems.info raised on a 5xx and only NotFound was rescued, so a rubygems.org
-    # blip stripped the gem of every signal. A failure is now just no metadata.
-    it("returns nil rather than raising on a failed lookup") do
+    # blip stripped the gem of every signal. Callers now rescue this one error.
+    it("raises Unavailable on a failed lookup, so it can't pass for a gem with no metadata") do
       stub_json("/api/v1/gems/rack.json", body: {}, status: 503)
 
-      expect { expect(described_class.info("rack")).to(be_nil) }.to(output(/503/).to_stderr)
+      expect { expect { described_class.info("rack") }.to(raise_error(StillActive::HttpHelper::Unavailable)) }.to(output(/503/).to_stderr)
     end
   end
 

@@ -70,7 +70,12 @@ module StillActive
       scorecard = DepsDevClient.project_scorecard(project_id: project_id)
       # The Go toolchain is the language: there's no package repository to check,
       # and its lifecycle comes from endoflife.date instead.
-      repo = GoToolchain.toolchain?(ecosystem, name) ? {check: "not_applicable"} : repo_signals(project_id)
+      repo =
+        if GoToolchain.toolchain?(ecosystem, name) then {check: "not_applicable"}
+        elsif signals[:project_lookup_failed] then {check: "failed"}
+        else
+          repo_signals(project_id)
+        end
 
       used_release_date = info&.dig(:published_at)
       latest_release_date = default&.dig(:published_at)
@@ -132,7 +137,8 @@ module StillActive
     private
 
     # A package's signals from deps.dev, with OSV enrichment: { info:, default:,
-    # vulnerabilities:, vulnerabilities_checked:, project_id:, version_unresolved: }.
+    # vulnerabilities:, vulnerabilities_checked:, project_id:, project_lookup_failed:,
+    # version_unresolved: }.
     def registry_signals(ecosystem:, name:, version:)
       # The version record carries the advisories, so deps.dev failing to answer it
       # (after version_info's own retry) leaves them unchecked, not clean. A 404 is
@@ -156,14 +162,22 @@ module StillActive
       # transient miss. Flag it so status reads :unknown rather than letting the still-
       # fresh PACKAGE date report a nonexistent version as :ok.
       version_unresolved = checked && info.nil? && !default.nil?
-      project_id = info&.dig(:project_id) || project_id_from(name, ecosystem, default)
+      # No link because deps.dev couldn't answer is a failed check, which a rerun may
+      # fix, unlike a package that links to no repository.
+      project_lookup_failed = !checked
+      project_id = info&.dig(:project_id) || begin
+        project_id_from(name, ecosystem, default)
+      rescue HttpHelper::Unavailable
+        project_lookup_failed = true
+        nil
+      end
       vulnerabilities = vulnerabilities_for(info)
       # Enrich with OSV: a real GHSA severity label (deps.dev can't score a CVSS-4-only
       # advisory) and the fixed-version ranges the "capped below the fix" signal needs.
       # Passing the version also lets OSV confirm the advisory actually applies to it,
       # correcting deps.dev's lag on an advisory amended with backport fixes.
       vulnerabilities = OsvClient.enrich(vulnerabilities, ecosystem: ecosystem, name: name, version: version)
-      {info: info, default: default, vulnerabilities: vulnerabilities, vulnerabilities_checked: checked, project_id: project_id, version_unresolved: version_unresolved}
+      {info: info, default: default, vulnerabilities: vulnerabilities, vulnerabilities_checked: checked, project_id: project_id, project_lookup_failed: project_lookup_failed && project_id.nil?, version_unresolved: version_unresolved}
     end
 
     # The maintainer's deprecation, from the pinned version's record. Go deprecates
@@ -336,8 +350,6 @@ module StillActive
       return if version.nil?
 
       DepsDevClient.version_info(gem_name: name, version: version, system: ecosystem)&.dig(:project_id)
-    rescue HttpHelper::Unavailable
-      nil
     end
 
     # archived + last-activity date, which service answered, and what came of the

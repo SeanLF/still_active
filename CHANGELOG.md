@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- **An outage at RubyGems or deps.dev no longer passes `--fail-if-critical`.** They say where a dependency's repository is, and when that lookup failed, the dependency read as having no repository to check. It is now a failed check: it fails `--fail-if-critical` and `--fail-if-warning`, and shows in SARIF.
 - **`--ignore` no longer does nothing in silence.** With `--sbom` it only matched `npm/left-pad`, and a plain `left-pad` was accepted and matched nothing (#207). A plain name now works when only one ecosystem has it, and an entry that matches nothing gets a warning, in both audits. A plain name in `.still_active.yml` still doesn't match in an SBOM audit, since it may mean the gem, but now gets a warning naming the form to use.
 - **No more crash on Ruby 4.1 with an old `async`, or on any supported Ruby with an old `octokit`.** The gemspec allowed versions that can't run there. The minimums are now `async` 2.25.0, `octokit` 8.1.0 and `faraday-retry` 1.0.4, and CI tests them on the newest Ruby as well as the oldest.
 
