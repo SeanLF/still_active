@@ -44,9 +44,9 @@ RSpec.describe(StillActive::SarifHelper) do
       expect(driver["semanticVersion"]).to(eq("3.0.0-rc4")) # SemVer 2.0.0
     end
 
-    it("emits all 10 rules in tool.driver.rules with required fields") do
+    it("emits all 11 rules in tool.driver.rules with required fields") do
       rules = doc.dig("runs", 0, "tool", "driver", "rules")
-      expect(rules.size).to(eq(10))
+      expect(rules.size).to(eq(11))
       rules.each do |r|
         expect(r).to(include("id", "name", "shortDescription", "fullDescription", "help", "helpUri", "defaultConfiguration", "properties"))
         expect(r["help"]).to(include("text", "markdown"))
@@ -61,7 +61,7 @@ RSpec.describe(StillActive::SarifHelper) do
       ["SA001", "SA003", "SA006", "SA007", "SA010"].each do |id|
         expect(by_id[id]["properties"]["security-severity"]).to(match(/\A\d+\.\d+\z/))
       end
-      ["SA002", "SA004", "SA005", "SA008", "SA009"].each do |id|
+      ["SA002", "SA004", "SA005", "SA008", "SA009", "SA011"].each do |id|
         expect(by_id[id]["properties"]).not_to(have_key("security-severity"))
       end
     end
@@ -459,7 +459,7 @@ RSpec.describe(StillActive::SarifHelper) do
           vulnerabilities: [{id: "CVE-old", title: "Older advisory", cvss3_score: nil, cvss2_score: 6.0}]
         }
       }
-      sa003 = render(result: report_v2).dig("runs", 0, "results")
+      sa003 = render(result: report_v2).dig("runs", 0, "results").select { |r| r["ruleId"] == "SA003" }
       expect(sa003.size).to(eq(1))
       expect(sa003[0]["level"]).to(eq("warning"))
       expect(sa003[0].dig("properties", "security-severity")).to(eq("6.0"))
@@ -570,6 +570,55 @@ RSpec.describe(StillActive::SarifHelper) do
       sa007 = results.select { |r| r["ruleId"] == "SA007" }
       expect(sa007.size).to(eq(1))
       expect(sa007[0]["level"]).to(eq("error"))
+    end
+  end
+
+  describe("SA011 UncheckedDependency") do
+    before { StillActive.reset }
+
+    def assessed(**fields)
+      StillActive::Assessment.from({version_used: "1.0.0", vulnerabilities_checked: true, repository_check: "answered"}.merge(fields))
+    end
+
+    def unchecked(report) = render(result: report).dig("runs", 0, "results").select { |r| r["ruleId"] == "SA011" }
+
+    def texts(report) = unchecked(report).map { |r| r.dig("message", "text") }
+
+    it("says nothing when every lookup answered, or no service ever could") do
+      expect(unchecked({"a" => assessed, "b" => assessed(repository_check: "unknowable"), "c" => assessed(repository_check: "not_applicable")})).to(be_empty)
+    end
+
+    it("reports each kind of check once, naming only the dependencies it failed for") do
+      report = {
+        "fine" => assessed,
+        "no_advisories" => assessed(vulnerabilities_checked: false),
+        "no_repository" => assessed(repository_check: "failed")
+      }
+
+      expect(texts(report)).to(contain_exactly(
+        a_string_starting_with("Known vulnerabilities could not be checked for no_advisories."),
+        a_string_starting_with("Whether the repository is archived could not be checked for no_repository.")
+      ))
+      expect(unchecked(report).map { |r| r["level"] }).to(all(eq("warning")))
+    end
+
+    it("stays one alert, with a stable fingerprint, when a whole source is down") do
+      outage = (1..12).to_h { |i| [format("gem%02d", i), assessed(vulnerabilities_checked: false)] }
+      one = {"gem01" => assessed(vulnerabilities_checked: false)}
+
+      expect(texts(outage)).to(contain_exactly(a_string_including("gem10 and 2 more")))
+      expect(unchecked(outage).first["partialFingerprints"]).to(eq(unchecked(one).first["partialFingerprints"]))
+    end
+
+    it("leaves out what the gates accept: an ignored dependency, or a suppressed activity signal") do
+      StillActive.config.ignored_gems = ["ignored"]
+      StillActive.config.suppressions = StillActive::Suppressions.from([{"gem" => "accepted", "signal" => "activity"}])
+      report = {
+        "ignored" => assessed(vulnerabilities_checked: false, repository_check: "failed"),
+        "accepted" => assessed(repository_check: "failed")
+      }
+
+      expect(unchecked(report)).to(be_empty)
     end
   end
 

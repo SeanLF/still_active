@@ -2,7 +2,7 @@
 
 module StillActive
   module Sarif
-    # Catalog of SARIF rules emitted by still_active. Rule IDs (SA001-SA009)
+    # Catalog of SARIF rules emitted by still_active. Rule IDs (SA001-SA011)
     # are stable across versions; renames or removals are breaking changes.
     #
     # Each rule maps a still_active finding into a SARIF result. Security
@@ -183,6 +183,16 @@ module StillActive
             full: "The maintainer has marked this package deprecated in its registry. Unlike every other maintenance signal here, this is not inferred from dates or repository state: the person who publishes it has said to stop using it, and the deprecation message often names the replacement. A deprecated package can still look healthy by release recency, so this fires independently of the activity signals. A language runtime counts too: when the Go team ends a Go release line, the toolchain on it is reported here.",
             help_text: "Read the deprecation message, which usually names the successor, and migrate to it. There will be no further fixes, including security patches."
           }
+        },
+        {
+          id: "SA011",
+          name: "UncheckedDependency",
+          short: "A dependency could not be checked",
+          full: "A lookup failed, so whether these dependencies have known vulnerabilities, or an archived repository, is unknown. Findings that depend on it are missing from this run, and code scanning may have closed their earlier alerts as fixed.",
+          help_text: "Rerun the audit: most failed lookups are temporary. Until one succeeds, don't read a missing or closed alert for these dependencies as a fix.",
+          level: "warning",
+          security_severity: nil,
+          tags: ["maintenance"]
         }
       ].freeze
 

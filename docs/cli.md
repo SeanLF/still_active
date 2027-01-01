@@ -53,5 +53,5 @@ Usage: still_active [options]
 - [Authentication](authentication.md): tokens for GitHub / GitLab / Codeberg / Artifactory
 - [Configuration](configuration.md): the `.still_active.yml` policy file, activity thresholds, transitive-dependency behaviour
 - [CI integration](ci.md): SARIF, the GitHub Action, composing with `dependency-review-action`
-- [Rules](rules.md): the SA001-SA010 finding catalog
+- [Rules](rules.md): the SA001-SA011 finding catalog
 - [JSON schema](schema.md): the `--json` output contract

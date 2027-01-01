@@ -115,7 +115,7 @@ still_active --json > /tmp/main.json && still_active --baseline=/tmp/main.json
 
 Building on top of still_active? The versioned JSON envelope is the supported interface (the Ruby constants are internal): [`docs/schema.md`](docs/schema.md).
 
-Rule reference (SA001-SA010), suppression, and composing with `dependency-review-action`: [`docs/rules.md`](docs/rules.md), [`docs/ci.md`](docs/ci.md).
+Rule reference (SA001-SA011), suppression, and composing with `dependency-review-action`: [`docs/rules.md`](docs/rules.md), [`docs/ci.md`](docs/ci.md).
 
 ## Cross-ecosystem audit
 
@@ -133,6 +133,7 @@ Point `--sbom` at a CycloneDX SBOM (from [Syft](https://github.com/anchore/syft)
 | Language-runtime ceiling (SA009) | Ruby | Python |
 | Ruby EOL (SA006), yanked (SA007) | Yes | n/a |
 | Deprecated by its maintainer (SA010) | n/a (RubyGems has no such flag) | npm, Go |
+| A lookup failed, so the answer is unknown (SA011) | Yes | Yes |
 
 The Go toolchain (`stdlib`) isn't a module deps.dev can serve, so it's read from endoflife.date and OSV instead, and an end-of-life Go release line is reported as deprecated (SA010). A deprecated Go module (`// Deprecated:` in its latest `go.mod`) is deprecated whichever version is pinned, as `go list -m -u` reports it.
 
