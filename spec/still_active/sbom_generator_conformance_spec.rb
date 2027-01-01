@@ -20,7 +20,7 @@ require "json"
 #   syft             1.7    file (NOT in graph)  pkg:npm/...?package-id=...
 #   trivy            1.7    application          UUID
 #   npm sbom         1.5    library              name@version
-#   cyclonedx-npm    1.6    application          parent@ver|child@ver
+#   cyclonedx-npm    1.7    application          parent@ver|child@ver
 #   cyclonedx-py     1.6    absent               requirements-L1
 #
 # The four npm generators describe the SAME two packages, so they must produce the

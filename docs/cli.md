@@ -9,7 +9,7 @@ Usage: still_active [options]
 
         --gemfile=GEMFILE            path to gemfile
         --gems=GEM,GEM2,...          Gem(s)
-        --sbom=PATH                  audit a CycloneDX SBOM cross-ecosystem (npm/pypi/cargo/go/maven/nuget); JSON output
+        --sbom=PATH                  audit a CycloneDX SBOM cross-ecosystem (npm/pypi/cargo/go/maven/nuget) instead of a Gemfile
         --terminal                   Coloured terminal output (default in TTY)
         --markdown                   Markdown table output
         --json                       JSON output (default when piped)
@@ -53,5 +53,5 @@ Usage: still_active [options]
 - [Authentication](authentication.md): tokens for GitHub / GitLab / Codeberg / Artifactory
 - [Configuration](configuration.md): the `.still_active.yml` policy file, activity thresholds, transitive-dependency behaviour
 - [CI integration](ci.md): SARIF, the GitHub Action, composing with `dependency-review-action`
-- [Rules](rules.md): the SA001-SA009 finding catalog
+- [Rules](rules.md): the SA001-SA010 finding catalog
 - [JSON schema](schema.md): the `--json` output contract

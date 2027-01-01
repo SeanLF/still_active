@@ -12,13 +12,15 @@ Your package manager tells you what's outdated and what has a known CVE. Neither
 Name            Version          Activity  OpenSSF  Vulns  License
 ────────────────────────────────────────────────────────────────────
 backbone-rails  1.2.3 (latest)   archived  2.6/10   0      -
-nokogiri        1.19.4 (latest)  ok        5.9/10   0      MIT
+  ↳ run with --alternatives for maintained replacements
+nokogiri        1.20.0 (latest)  ok        7.5/10   0      MIT
 paperclip       6.1.0 (latest)   archived  2/10     0      MIT
   ↳ poison: caps terrapin ~> 0.6.0 (1 major behind, latest 1.x)
-rake            13.4.2 (latest)  ok        5.5/10   0      MIT
+  ↳ run with --alternatives for maintained replacements
+rake            13.4.2 (latest)  ok        5.7/10   0      MIT
 
-4 gems: 4 up to date · 2 active, 2 archived · 0 vulnerabilities · 1 poison-pill
-Ruby 4.0.5 (latest)
+4 gems: 4 up to date, 0 outdated · 2 active, 0 stale, 2 archived · 0 vulnerabilities · 1 poison-pill (1 note)
+Ruby 4.1.0 (latest)
 ```
 
 ## Why `still_active`?
@@ -37,7 +39,8 @@ On Ruby, where it runs natively:
 | **OpenSSF Scorecard**        | -                 | -                      | -                 | **Yes**                  |
 | **Poison-pill / below-the-fix** | -              | -                      | -                 | **Yes**                  |
 | **Cross-ecosystem** (npm/PyPI/Cargo/Go/Maven/NuGet) | - | -              | -                 | **Yes** (`--sbom`)       |
-| CI quality gates             | -                 | Exit code              | -                 | Yes (6 gate flags)       |
+| Release cooldown (too-new versions) | Yes (Bundler 4.0.13+) | -              | -                 | -                        |
+| CI quality gates             | Exit code         | Exit code              | -                 | Yes (`--fail-if-*`)      |
 
 With `bundler-audit` installed alongside, `still_active` merges its `ruby-advisory-db` advisories with its own deps.dev + OSV sources, so running both no longer means reconciling two vuln counts by hand.
 
@@ -47,7 +50,7 @@ With `bundler-audit` installed alongside, `still_active` merges its `ruby-adviso
 gem install still_active
 ```
 
-Requires an actively-maintained Ruby (the gemspec floor tracks Ruby's [EOL schedule](https://endoflife.date/ruby)). You don't have to run it *on* the Ruby you audit: it reports on the version pinned in `Gemfile.lock`, so run it from any current Ruby and it still flags an EOL target.
+Requires Ruby 3.4 or newer (the minimum follows Ruby's [EOL schedule](https://endoflife.date/ruby)). You don't have to run it *on* the Ruby you audit: it reports on the version pinned in `Gemfile.lock`, so run it from any current Ruby and it still flags an EOL target.
 
 ## Quick start
 
@@ -80,14 +83,14 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: '3.4' }
       - uses: SeanLF/still_active-action@v0
         with:
           github-token: ${{ github.token }}
           sarif: still_active.sarif.json
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with: { sarif_file: still_active.sarif.json }
 ```
@@ -99,6 +102,7 @@ Gate the build on what you care about (all off by default, so nothing breaks unt
 
 ```bash
 still_active --fail-if-critical              # upstream critically stale or archived
+still_active --fail-if-warning               # the same, plus upstreams going stale
 still_active --fail-if-vulnerable            # any known vulnerability (or =low|medium|high|critical)
 still_active --fail-if-outdated=3            # more than 3 libyears behind latest
 still_active --fail-if-poison                # a dormant package caps a dep below its latest major
@@ -112,7 +116,7 @@ still_active --json > /tmp/main.json && still_active --baseline=/tmp/main.json
 
 Building on top of still_active? The versioned JSON envelope is the supported interface (the Ruby constants are internal): [`docs/schema.md`](docs/schema.md).
 
-Rule reference (SA001-SA010), suppression, and composing with `dependency-review-action`: [`docs/rules.md`](docs/rules.md), [`docs/ci.md`](docs/ci.md). This repo audits itself every push, so you can browse live findings in its [Code Scanning tab](https://github.com/SeanLF/still_active/security/code-scanning?query=tool%3Astill_active+is%3Aopen).
+Rule reference (SA001-SA010), suppression, and composing with `dependency-review-action`: [`docs/rules.md`](docs/rules.md), [`docs/ci.md`](docs/ci.md). This repo audits itself on every push.
 
 ## Cross-ecosystem audit
 
@@ -129,6 +133,7 @@ Point `--sbom` at a CycloneDX SBOM (from [Syft](https://github.com/anchore/syft)
 | Poison-pill (SA008) | rubygems | PyPI (flat resolution only) |
 | Language-runtime ceiling (SA009) | Ruby | Python |
 | Ruby EOL (SA006), yanked (SA007) | Yes | n/a |
+| Deprecated by its maintainer (SA010) | n/a (RubyGems has no such flag) | npm, Go |
 
 The Go toolchain (`stdlib`) isn't a module deps.dev can serve, so it's read from endoflife.date and OSV instead, and an end-of-life Go release line is reported as deprecated (SA010). A deprecated Go module (`// Deprecated:` in its latest `go.mod`) is deprecated whichever version is pinned, as `go list -m -u` reports it.
 
@@ -146,7 +151,7 @@ CycloneDX producers disagree about almost everything a reader could naively depe
 | Syft | 1.7 | `file`, and not a graph node at all | `pkg:npm/…?package-id=…` |
 | Trivy | 1.7 | `application` | UUID |
 | `npm sbom` | 1.5 | `library` | `name@version` |
-| `cyclonedx-npm` | 1.6 | `application` | `parent@ver\|child@ver` |
+| `cyclonedx-npm` | 1.7 | `application` | `parent@ver\|child@ver` |
 | `cyclonedx-py` | 1.6 | absent | `requirements-L1` |
 
 Given the same project, all of them produce the same verdict.
@@ -174,12 +179,12 @@ Auto-detected: a coloured terminal table on a TTY (above), JSON when piped. Or a
       "version_used": "0.3.2",
       "repository_url": "https://github.com/ryanb/nested_form",
       "archived": true,
-      "scorecard_score": 3.3,
+      "scorecard_score": 2.3,
       "vulnerability_count": 0,
       "status": "archived"
     }
   },
-  "ruby": { "version": "4.0.5", "eol": false, "latest_version": "4.0.5" }
+  "ruby": { "version": "4.1.0", "eol": false, "latest_version": "4.1.0" }
 }
 ```
 
@@ -189,10 +194,10 @@ Fields are documented in [`docs/schema.md`](docs/schema.md).
 <details>
 <summary><strong>Markdown</strong> (<code>--markdown</code>): a table for pull requests, docs, or wikis</summary>
 
-| activity | up to date? | OpenSSF | vulns | name | version | last commit |
-| -------- | ----------- | ------- | ----- | ---- | ------- | ----------- |
-|          | ✅          | 5.9/10  | ✅    | [nokogiri](https://github.com/sparklemotion/nokogiri) | 1.19.4 | 2026/06 |
-| 🚩       | ✅          | 2/10    | ✅    | [paperclip](https://github.com/thoughtbot/paperclip) | 6.1.0 | 2021/03 |
+| activity | up to date? | OpenSSF | vulns | name | version used | latest version | latest pre-release | last commit | libyear | license |
+| -------- | ----------- | ------- | ----- | ---- | ------------ | -------------- | ------------------ | ----------- | ------- | ------- |
+|  | ✅ | 7.5/10 | ✅ | [nokogiri](https://github.com/sparklemotion/nokogiri) | [1.20.0](https://rubygems.org/gems/nokogiri/versions/1.20.0) (2026/12) | [1.20.0](https://rubygems.org/gems/nokogiri/versions/1.20.0) (2026/12) | ❓ | [2026/12](https://github.com/sparklemotion/nokogiri) | 0.0y | MIT |
+| 🚩 | ✅ | 2/10 | ✅ | [paperclip](https://github.com/thoughtbot/paperclip) | [6.1.0](https://rubygems.org/gems/paperclip/versions/6.1.0) (2018/07) | [6.1.0](https://rubygems.org/gems/paperclip/versions/6.1.0) (2018/07) | ❓ | [2023/07](https://github.com/thoughtbot/paperclip) | 0.0y | MIT |
 </details>
 
 **SARIF** feeds GitHub Code Scanning (see [GitHub Action & CI](#github-action--ci)). **CycloneDX** (`--cyclonedx`) emits a standards-track SBOM so your graph and `still_active`'s signals flow into Trivy, Dependency-Track, or Snyk.
@@ -213,7 +218,7 @@ ignore:
   - advisory: CVE-2024-1234
     gem: nokogiri
     reason: "no fix released; not reachable from our code path"
-    expires: 2026-09-01         # re-surfaces as a normal failure after this date
+    expires: 2027-12-31         # re-surfaces as a normal failure after this date
 ```
 </details>
 

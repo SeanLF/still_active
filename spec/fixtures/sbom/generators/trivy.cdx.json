@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:953cdfd0-1b93-48ed-82b4-5d7b37600a68",
+  "serialNumber": "urn:uuid:43081595-40df-4777-8659-7d0c8399681e",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-08-21T15:09:07+00:00",
+    "timestamp": "2027-01-01T16:14:47+00:00",
     "tools": {
       "components": [
         {
@@ -15,12 +15,12 @@
           },
           "group": "aquasecurity",
           "name": "trivy",
-          "version": "0.74.0"
+          "version": "0.77.0"
         }
       ]
     },
     "component": {
-      "bom-ref": "e1f729e7-4dd7-4600-aed1-9155458f1756",
+      "bom-ref": "5089a587-b6cf-464d-b05e-20a0a9e46abf",
       "type": "application",
       "name": ".",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "eb770b71-44e0-4a52-9b86-5b09a60b01f3",
+      "bom-ref": "baecce22-9cd0-4788-9d4a-32cc1d87d40a",
       "type": "application",
       "name": "package-lock.json",
       "properties": [
@@ -98,13 +98,13 @@
   ],
   "dependencies": [
     {
-      "ref": "e1f729e7-4dd7-4600-aed1-9155458f1756",
+      "ref": "5089a587-b6cf-464d-b05e-20a0a9e46abf",
       "dependsOn": [
-        "eb770b71-44e0-4a52-9b86-5b09a60b01f3"
+        "baecce22-9cd0-4788-9d4a-32cc1d87d40a"
       ]
     },
     {
-      "ref": "eb770b71-44e0-4a52-9b86-5b09a60b01f3",
+      "ref": "baecce22-9cd0-4788-9d4a-32cc1d87d40a",
       "dependsOn": [
         "pkg:npm/is-odd@3.0.1"
       ]
