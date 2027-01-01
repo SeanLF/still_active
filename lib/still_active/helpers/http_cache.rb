@@ -32,6 +32,7 @@ module StillActive
       ["api.deps.dev", %r{\A/v3alpha/systems/[^/]+/packages/[^/]+\z}, 6 * HOUR], # latest version
       ["api.deps.dev", %r{\A/v3alpha/advisories/}, 6 * HOUR], # CVSS, which the severity gates read
       ["api.deps.dev", %r{\A/v3alpha/projects/}, DAY],
+      ["api.deps.dev", %r{\A/v3alpha/query\z}, WEEK], # which published version a file is
       ["api.osv.dev", %r{\A/v1/vulns/}, 6 * HOUR], # severity and fixed versions
       ["rubygems.org", %r{\A/api/v1/versions/}, 6 * HOUR],
       ["rubygems.org", %r{\A/api/v1/gems/}, DAY],

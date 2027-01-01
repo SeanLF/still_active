@@ -99,6 +99,19 @@ module StillActive
       @prefetched = nil
     end
 
+    # Whether the public registry published this exact file as this name and
+    # version. A mirror serves the registry's own files, while a private package
+    # that only shares a public one's name has a different checksum. Only the
+    # checksum is sent. Raises HttpHelper::Unavailable when deps.dev can't answer.
+    def published_file?(checksum:, name:, version:, system: :rubygems)
+      return false unless checksum.to_s.match?(/\A\h{64}\z/)
+
+      digest = [[checksum].pack("H*")].pack("m0")
+      body = HttpHelper.get_json(BASE_URI, "/v3alpha/query", params: {"hash.type" => "SHA256", "hash.value" => digest}, strict: true)
+      published = {"system" => system.to_s.upcase, "name" => name, "version" => version}
+      Array(body&.dig("results")).any? { it.dig("version", "versionKey") == published }
+    end
+
     # The package's default version and its release date: { version:,
     # published_at: }, or nil. deps.dev's default version is the latest stable;
     # when none is flagged (all pre-release), the newest publishedAt stands in so

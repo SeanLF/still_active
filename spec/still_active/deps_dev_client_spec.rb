@@ -211,6 +211,51 @@ RSpec.describe(StillActive::DepsDevClient) do
     end
   end
 
+  describe(".published_file?") do
+    let(:checksum) { "ab" * 32 }
+
+    def stub_query(**response)
+      stub_request(:get, "https://api.deps.dev/v3alpha/query")
+        .with(query: {"hash.type" => "SHA256", "hash.value" => [["ab" * 32].pack("H*")].pack("m0")})
+        .to_return(headers: {"Content-Type" => "application/json"}, **response)
+    end
+
+    def published(system: "RUBYGEMS", name: "rake", version: "13.0.0")
+      {results: [{version: {versionKey: {system: system, name: name, version: version}}}]}.to_json
+    end
+
+    def answer = described_class.published_file?(checksum: checksum, name: "rake", version: "13.0.0")
+
+    it("is true when that exact file was published under that name and version") do
+      stub_query(body: published)
+      expect(answer).to(be(true))
+    end
+
+    it("is false for the same file under another name, version or system") do
+      [{name: "other"}, {version: "1.0.0"}, {system: "NPM"}].each do |difference|
+        stub_query(body: published(**difference))
+        expect(answer).to(be(false))
+      end
+    end
+
+    it("is false when nobody published that file") do
+      stub_query(status: 404, body: "no results match query")
+      expect(answer).to(be(false))
+    end
+
+    it("raises when deps.dev can't answer, which isn't a no") do
+      stub_query(status: 503)
+      expect { expect { answer }.to(raise_error(StillActive::HttpHelper::Unavailable)) }.to(output(/503/).to_stderr)
+    end
+
+    it("asks nothing without a well-formed checksum") do
+      [nil, "", "abc", "zz" * 32].each do |bad|
+        expect(described_class.published_file?(checksum: bad, name: "rake", version: "13.0.0")).to(be(false))
+      end
+      expect(WebMock).not_to(have_requested(:get, /api\.deps\.dev/))
+    end
+  end
+
   describe(".latest_release_date") do
     def package_body(versions)
       {"versions" => versions}.to_json

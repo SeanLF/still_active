@@ -162,7 +162,8 @@ module StillActive
 
     def gem_info_rubygems(gem_name:, gem_version:, result_object:, source_uri:, advisory_db: nil, ruby_range: nil)
       vs = versions(gem_name: gem_name, source_uri: source_uri)
-      repo_info = repository_info(gem_name: gem_name, versions: vs, source_uri: source_uri)
+      public_gem = public_gem?(gem_name: gem_name, version: gem_version, versions: vs, source_uri: source_uri)
+      repo_info = repository_info(gem_name: gem_name, versions: vs, public: public_gem, mirrored: !public_source?(source_uri))
       signals =
         if repo_info[:lookup_failed]
           {check: "failed"}
@@ -171,7 +172,7 @@ module StillActive
             source: repo_info[:source],
             repository_owner: repo_info[:owner],
             repository_name: repo_info[:name],
-            public: public_source?(source_uri)
+            public: public_gem == true
           )
         end
       commit_date = signals[:last_commit_date]
@@ -200,11 +201,11 @@ module StillActive
         **deps_dev
       })
 
-      # Only a gem that actually lives on public rubygems.org gets a rubygems.org
+      # Only a gem that was published on public rubygems.org gets a rubygems.org
       # page link. For a private source, rubygems.org/gems/<name> is a public
       # name collision (for sidekiq-pro, the 0.0.3 squat-warning decoy), not the
       # gem the user resolves -- the same #43 substitution the repo-URL guard blocks.
-      unless vs.empty? || unqueryable_private_source?(source_uri)
+      if vs.any? && public_gem
         result_object[gem_name][:ruby_gems_url] = "https://rubygems.org/gems/#{gem_name}"
       end
 
@@ -479,8 +480,9 @@ module StillActive
     # through to the same warning when a host does not serve it. Auth is Bundler's
     # own host-keyed credential only; still_active's ambient --artifactory-token is
     # never sent to a lockfile-derived host this way (that stays ArtifactoryClient's,
-    # behind its host allowlist). The repo-signal path is untouched, so #43 still
-    # blocks a public name-collision's repo data from standing in for the private gem.
+    # behind its host allowlist). Repo signals are decided by public_gem?, so #43
+    # still blocks a public name-collision's repo data from standing in for the
+    # private gem.
     def private_source_versions(gem_name:, source_uri:)
       versions = CompactIndexClient.versions(
         gem_name: gem_name,
@@ -537,27 +539,50 @@ module StillActive
       "#{host}/#{repo[:owner]}/#{repo[:name]}"
     end
 
-    # lookup_failed: true when RubyGems couldn't say where the repository is, which
-    # a rerun may fix, unlike a gem that lists none.
-    def repository_info(gem_name:, versions:, source_uri: nil)
+    # Whether this is rubygems.org's own gem, whichever host serves it: true from
+    # rubygems.org, and from another host (gem.coop, a company mirror) when
+    # rubygems.org published the same file. nil when that couldn't be checked.
+    def public_gem?(gem_name:, version:, versions:, source_uri:)
+      return true if public_source?(source_uri)
+
+      served = version ? VersionHelper.find_version(versions: versions, version_string: version) : VersionHelper.find_version(versions: versions, pre_release: false)
+      return false if served.nil?
+
+      # The compact index calls it "checksum", the versions API "sha".
+      DepsDevClient.published_file?(checksum: served["checksum"] || served["sha"], name: gem_name, version: served["number"])
+    rescue HttpHelper::Unavailable
+      nil
+    end
+
+    # `public:` is public_gem?'s answer. lookup_failed: true when it's unknown, or
+    # when RubyGems couldn't say where the repository is: a rerun may fix either,
+    # unlike a gem that lists none. `mirrored:` when `versions` came from another
+    # host than rubygems.org.
+    def repository_info(gem_name:, versions:, public:, mirrored: false)
       valid_repository_url =
         installed_gem_urls(gem_name: gem_name).find { |url| Repository.valid?(url: url) } ||
         rubygems_versions_repository_url(versions: versions).find { |url| Repository.valid?(url: url) } ||
-        public_rubygems_repository_url(gem_name: gem_name, source_uri: source_uri)
-      Repository.url_with_owner_and_name(url: valid_repository_url)
+        (public_rubygems_repository_url(gem_name: gem_name, search_versions: mirrored || versions.empty?) if public)
+      repo = Repository.url_with_owner_and_name(url: valid_repository_url)
+      (valid_repository_url.nil? && public.nil?) ? repo.merge(lookup_failed: true) : repo
     rescue HttpHelper::Unavailable
       Repository.url_with_owner_and_name(url: nil).merge(lookup_failed: true)
     end
 
     # Locally-installed gem metadata and the gem's own version payload are
     # source-accurate. This public rubygems.org info lookup is the last
-    # resort, and is skipped for an unqueryable private source: otherwise a
+    # resort, and only for a gem rubygems.org published: otherwise a
     # public name-collision's repo/archived/last-commit data would stand in for
     # the private gem, the same substitution #43 prevents for versions.
-    def public_rubygems_repository_url(gem_name:, source_uri:)
-      return if unqueryable_private_source?(source_uri)
+    #
+    # Some gems name their repository only in an older version's metadata. When
+    # rubygems.org's own version list hasn't been searched (a mirror's carries no
+    # metadata, or the lookup failed), it's the very last place to look.
+    def public_rubygems_repository_url(gem_name:, search_versions:)
+      url = rubygems_gem_repository_url(gem_name: gem_name).find { |candidate| Repository.valid?(url: candidate) }
+      return url if url || !search_versions
 
-      rubygems_gem_repository_url(gem_name: gem_name).find { |url| Repository.valid?(url: url) }
+      rubygems_versions_repository_url(versions: RubygemsClient.versions(gem_name, strict: true)).find { |candidate| Repository.valid?(url: candidate) }
     end
 
     def installed_gem_urls(gem_name:)

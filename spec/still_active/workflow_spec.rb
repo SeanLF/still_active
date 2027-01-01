@@ -474,6 +474,67 @@ RSpec.describe(StillActive::Workflow) do
       end
     end
 
+    # A mirror (gem.coop, a company proxy) serves rubygems.org's own files, so its
+    # gems have a public repository to check; a private gem that only shares a
+    # public gem's name mustn't borrow it (#43). The file's checksum tells them apart.
+    context("when a gem is from another host") do
+      let(:checksum) { "ab" * 32 }
+
+      before do
+        StillActive.config.gems = [{name: "mirrored_xyz", version: "1.0.0", source_type: :rubygems, source_uri: "https://gems.example.com/"}]
+        stub_request(:get, "https://gems.example.com/info/mirrored_xyz")
+          .to_return(status: 200, body: "---\n1.0.0 |checksum:#{checksum}\n1.1.0 |checksum:#{"cd" * 32}\n")
+        allow(StillActive::RubygemsClient).to(receive(:versions))
+        allow(StillActive::RubygemsClient).to(receive(:info).with("mirrored_xyz").and_return({"homepage_uri" => "https://github.com/o/mirrored"}))
+        allow(StillActive::DepsDevClient).to(receive_messages(version_info: nil, project_scorecard: nil))
+        allow(StillActive::RepositorySignals).to(receive(:for).and_call_original)
+        allow(StillActive::RepositorySignals).to(receive(:for).with(hash_including(name: "mirrored"))
+          .and_return({check: "answered", archived: true, source: "github"}))
+      end
+
+      it("checks the repository of a file rubygems.org published, keeping the host's own versions") do
+        allow(StillActive::DepsDevClient).to(receive(:published_file?).with(checksum: checksum, name: "mirrored_xyz", version: "1.0.0").and_return(true))
+
+        expect(result["mirrored_xyz"]).to(include(archived: true, repository_check: "answered", latest_version: "1.1.0", ruby_gems_url: "https://rubygems.org/gems/mirrored_xyz"))
+        expect(StillActive::RepositorySignals).to(have_received(:for).with(host: "github.com", owner: "o", name: "mirrored", public: true))
+        expect(StillActive::RubygemsClient).not_to(have_received(:versions))
+      end
+
+      # vcr and ice_cube: only an older version's metadata names the repository,
+      # and a mirror's index carries no metadata.
+      it("finds a repository that only rubygems.org's version history names") do
+        allow(StillActive::DepsDevClient).to(receive(:published_file?).and_return(true))
+        allow(StillActive::RubygemsClient).to(receive(:info).and_return({"homepage_uri" => "https://docs.example.com"}))
+        allow(StillActive::RubygemsClient).to(receive(:versions).with("mirrored_xyz", strict: true)
+          .and_return([{"number" => "0.9.0", "metadata" => {"source_code_uri" => "https://github.com/o/mirrored"}}]))
+
+        expect(result["mirrored_xyz"]).to(include(archived: true, repository_check: "answered", latest_version: "1.1.0"))
+      end
+
+      it("counts it as a failed check when that history couldn't be read") do
+        allow(StillActive::DepsDevClient).to(receive(:published_file?).and_return(true))
+        allow(StillActive::RubygemsClient).to(receive(:info).and_return({"homepage_uri" => "https://docs.example.com"}))
+        allow(StillActive::RubygemsClient).to(receive(:versions).with("mirrored_xyz", strict: true).and_raise(StillActive::HttpHelper::Unavailable))
+
+        expect(result["mirrored_xyz"]).to(include(repository_check: "failed"))
+      end
+
+      it("leaves a private gem alone when rubygems.org has another gem by that name") do
+        allow(StillActive::DepsDevClient).to(receive(:published_file?).and_return(false))
+
+        expect(result["mirrored_xyz"]).to(include(archived: nil, repository_check: "unknowable", repository_url: nil))
+        expect(result["mirrored_xyz"]).not_to(have_key(:ruby_gems_url))
+        expect(StillActive::RubygemsClient).not_to(have_received(:info))
+      end
+
+      it("counts it as a failed check when deps.dev couldn't say, without asking rubygems.org by name") do
+        allow(StillActive::DepsDevClient).to(receive(:published_file?).and_raise(StillActive::HttpHelper::Unavailable))
+
+        expect(result["mirrored_xyz"]).to(include(archived: nil, repository_check: "failed"))
+        expect(StillActive::RubygemsClient).not_to(have_received(:info))
+      end
+    end
+
     context("when a gem is from Artifactory") do
       let(:source_uri) { "https://my-org.jfrog.io/artifactory/api/gems/my-repo/" }
       let(:versions_api_url) { "https://my-org.jfrog.io/artifactory/api/gems/my-repo/api/v1/versions/private_gem.json" }
@@ -1085,24 +1146,24 @@ RSpec.describe(StillActive::Workflow) do
     before { allow(StillActive::RubygemsClient).to(receive(:info).and_return({"homepage_uri" => nil, "source_code_uri" => nil})) }
 
     it("does not consult public rubygems.org metadata for an unqueryable private source") do
-      described_class.send(:repository_info, gem_name: "internalgem_xyz", versions: [], source_uri: "https://gems.internal.example.com/")
+      described_class.send(:repository_info, gem_name: "internalgem_xyz", versions: [], public: false)
 
       expect(StillActive::RubygemsClient).not_to(have_received(:info))
     end
 
     it("keeps the #43 repo-URL guard even when the private source now yields versions") do
       # Auditing a private source's versions via the compact-index rail must not
-      # unblock the public repo-URL substitution: the two guards are separate, both
-      # keyed on unqueryable_private_source?, and a name collision's repo/archived
-      # data must still never stand in for the private gem.
+      # unblock the public repo-URL substitution: the two guards are separate, and
+      # a name collision's repo/archived data must still never stand in for the
+      # private gem.
       versions = [{"number" => "8.1.5", "prerelease" => false}]
-      described_class.send(:repository_info, gem_name: "sidekiq-pro", versions: versions, source_uri: "https://gems.contribsys.com/")
+      described_class.send(:repository_info, gem_name: "sidekiq-pro", versions: versions, public: false)
 
       expect(StillActive::RubygemsClient).not_to(have_received(:info))
     end
 
     it("falls back to public rubygems.org metadata for a public-source gem") do
-      described_class.send(:repository_info, gem_name: "publicgem_xyz", versions: [], source_uri: "https://rubygems.org/")
+      described_class.send(:repository_info, gem_name: "publicgem_xyz", versions: [{"number" => "1.0.0"}], public: true)
 
       expect(StillActive::RubygemsClient).to(have_received(:info).with("publicgem_xyz"))
     end
