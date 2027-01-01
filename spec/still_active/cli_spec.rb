@@ -580,6 +580,13 @@ RSpec.describe(StillActive::CLI) do
       end
     end
 
+    it("warns about an entry that isn't an audited gem") do
+      allow(StillActive::Workflow).to(receive(:call).and_return({}))
+      allow($stdout).to(receive(:puts))
+      expect { cli.run(["--gems=rails", "--json", "--ignore=rials"]) }
+        .to(output(/--ignore=rials matches nothing/).to_stderr)
+    end
+
     context("when non-ignored gem has critical activity") do
       let(:workflow_result) do
         {
@@ -1672,6 +1679,27 @@ RSpec.describe(StillActive::CLI) do
         # ecosystem/name identity must clear the gate (no exit 1).
         expect { cli.run(["--sbom=sbom.json", "--json", "--fail-if-warning", "--ignore=npm/left-pad"]) }
           .not_to(raise_error)
+      end
+
+      it("honours a bare --ignore name for the SBOM fail-if gate") do
+        allow($stdout).to(receive(:puts))
+        expect { cli.run(["--sbom=sbom.json", "--json", "--fail-if-warning", "--ignore=left-pad"]) }
+          .not_to(raise_error)
+      end
+
+      it("warns about an --ignore entry that matches nothing, and still fails the gate") do
+        allow($stdout).to(receive(:puts))
+        expect { cli.run(["--sbom=sbom.json", "--json", "--fail-if-warning", "--ignore=lef-pad"]) }
+          .to(output(/--ignore=lef-pad matches nothing/).to_stderr
+            .and(raise_error(SystemExit) { |e| expect(e.status).to(eq(1)) }))
+      end
+
+      it("doesn't apply a bare name from .still_active.yml, which may mean the gem, but says what to write") do
+        File.write(".still_active.yml", "ignore:\n  - left-pad\n")
+        allow($stdout).to(receive(:puts))
+        expect { cli.run(["--sbom=sbom.json", "--json", "--fail-if-warning"]) }
+          .to(output(%r{suppression for left-pad doesn't apply.*npm/left-pad}).to_stderr
+            .and(raise_error(SystemExit) { |e| expect(e.status).to(eq(1)) }))
       end
 
       it("keeps two pinned versions of one package as distinct SARIF alerts (no fingerprint collision)") do

@@ -11,6 +11,7 @@ require_relative "helpers/cyclonedx_helper"
 require_relative "helpers/dependency_helper"
 require_relative "helpers/diff_markdown_helper"
 require_relative "helpers/emoji_helper"
+require_relative "helpers/ignore_resolver"
 require_relative "helpers/markdown_helper"
 require_relative "helpers/repository_check"
 require_relative "helpers/sarif_helper"
@@ -68,6 +69,7 @@ module StillActive
       end
 
       warn_stale_suppressions
+      resolve_ignores(StillActive.config.gems.to_h { |gem| [gem[:name], gem[:name]] })
       health = checked_source_health([:rubygems])
 
       result = if $stderr.tty?
@@ -144,6 +146,9 @@ module StillActive
       unsupported_sbom_format!("--baseline") if StillActive.config.baseline_path
       require_parseable_sbom(path)
       sbom = restrict_to_direct(SbomReader.parse(path))
+      names = sbom.dependencies.to_h { |dep| [DependencyHelper.identity(dep[:name], dep), dep[:name]] }
+      resolve_ignores(names)
+      StillActive.config.suppressions.bare_name_warnings(names).each { |warning| warn("warning: #{warning}") }
       health = checked_source_health(sbom.dependencies.map { it[:ecosystem] }.uniq)
       outcome = if $stderr.tty?
         SbomWorkflow.call(sbom, health: health) { |done, total| $stderr.print("\rAssessing #{done}/#{total} dependencies...") }
@@ -348,6 +353,12 @@ module StillActive
       StillActive.config.suppressions.stale_gem_warnings(present).each do |warning|
         warn("warning: #{warning}")
       end
+    end
+
+    def resolve_ignores(names)
+      config = StillActive.config
+      config.ignored_gems, warnings = IgnoreResolver.resolve(config.ignored_gems, names)
+      warnings.each { |warning| warn("warning: #{warning}") }
     end
 
     # The output destinations are mutually exclusive and resolved by precedence

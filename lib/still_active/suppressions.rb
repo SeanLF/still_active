@@ -131,6 +131,21 @@ module StillActive
       end
     end
 
+    # An SBOM dependency is suppressed by "ecosystem/name". A bare name isn't matched,
+    # unlike --ignore's: this file is often shared with a Gemfile audit, where
+    # "redis" means the gem, and it must not start accepting npm's findings too.
+    # `names` maps each identity to its package name.
+    def bare_name_warnings(names)
+      @entries.filter_map do |entry|
+        next if entry.expired?(@today) || entry.gem.nil? || names.key?(entry.gem)
+
+        matches = names.select { |_identity, name| name == entry.gem }.keys
+        next if matches.empty?
+
+        "suppression for #{entry.gem} doesn't apply to an SBOM audit; to suppress it there, name #{matches.sort.join(" or ")}"
+      end
+    end
+
     # The first live entry covering this finding, or nil. Used by SARIF to carry
     # the suppression's reason as the native suppressions[] justification.
     def match(gem:, signal:, advisory: nil, aliases: [])
