@@ -98,6 +98,14 @@ RSpec.describe(StillActive::TerminalHelper) do
       expect(output).to(include("2.5 libyears behind"))
     end
 
+    it("leaves zero counts out of the summary, except vulnerabilities, where zero is the answer") do
+      healthy = result.slice("rails")
+      expect(described_class.send(:summary_line, healthy)).to(eq("1 gem: 1 up to date · 1 active · 0 vulnerabilities"))
+
+      unknown = {"g" => {vulnerability_count: 0}}
+      expect(described_class.send(:summary_line, unknown)).to(start_with("1 gem · 0 vulnerabilities"))
+    end
+
     it("shows ? rather than ok when a gem's repository couldn't be read, and counts it") do
       data = {latest_version_release_date: Time.now, repository_check: "failed"}
       expect(described_class.send(:format_activity, data).gsub(/\e\[\d+m/, "")).to(eq("?"))
@@ -143,7 +151,7 @@ RSpec.describe(StillActive::TerminalHelper) do
 
       it("shows archived separately from stale in summary") do
         expect(output).to(include("1 archived"))
-        expect(output).to(include("0 stale"))
+        expect(output).not_to(include("stale"))
       end
     end
 
@@ -256,17 +264,24 @@ RSpec.describe(StillActive::TerminalHelper) do
         expect(out).to(include("leads (Ruby Toolbox): shrine · carrierwave"))
       end
 
-      it("prints a discoverability hint for an archived gem when alternatives are off") do
-        StillActive.config.alternatives = false
-        result = {
-          "paperclip" => {
-            archived: true,
-            vulnerability_count: nil,
-            scorecard_score: nil
-          }
-        }
-        out = described_class.render(result)
-        expect(out).to(include("--alternatives"))
+      it("mentions --alternatives once, at the end, however many gems it would help") do
+        archived = {archived: true, vulnerability_count: nil, scorecard_score: nil}
+        out = described_class.render({"backbone-rails" => archived, "paperclip" => archived.dup})
+
+        expect(out.scan("--alternatives").size).to(eq(1))
+        expect(out.lines.last).to(include("--alternatives"))
+      end
+
+      it("doesn't mention --alternatives once it's on, or where it has nothing to offer") do
+        archived = {archived: true, vulnerability_count: nil, scorecard_score: nil}
+
+        # Ruby Toolbox only knows gems, so an SBOM audit never gets leads.
+        expect(described_class.render({"npm/left-pad" => archived.merge(ecosystem: :npm)})).not_to(include("--alternatives"))
+        # The direct parent is the one to replace.
+        expect(described_class.render({"deep" => archived.merge(direct: false)})).not_to(include("--alternatives"))
+
+        StillActive.config.alternatives = true
+        expect(described_class.render({"paperclip" => archived})).not_to(include("--alternatives"))
       end
 
       it("prints nothing extra for a healthy gem") do
@@ -468,18 +483,18 @@ RSpec.describe(StillActive::TerminalHelper) do
     end
 
     describe("summary noun for a cross-ecosystem audit") do
-      it("says 'dependencies', not 'gems', when the result is a cross-ecosystem SBOM") do
+      it("says 'dependency', not 'gem', when the result is a cross-ecosystem SBOM") do
         # A cross-ecosystem dep carries :ecosystem (the lens sets it); calling npm/
         # cargo/go packages "gems" is a Ruby-ism that reads wrong in an SBOM audit.
         result = {"npm/left-pad" => {ecosystem: "npm", name: "left-pad", version_used: "1.0.0", latest_version: "1.0.0", up_to_date: true, vulnerability_count: 0}}
         output = described_class.render(result)
-        expect(output).to(include("1 dependencies:"))
-        expect(output).not_to(match(/\d+ gems:/))
+        expect(output).to(include("1 dependency:"))
+        expect(output).not_to(match(/\d+ gems?:/))
       end
 
-      it("keeps 'gems' for a native Ruby audit") do
+      it("keeps 'gem' for a native Ruby audit") do
         result = {"rails" => {version_used: "7.1.0", latest_version: "7.1.0", up_to_date: true, vulnerability_count: 0}}
-        expect(described_class.render(result)).to(include("1 gems:"))
+        expect(described_class.render(result)).to(include("1 gem:"))
       end
     end
 

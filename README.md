@@ -12,15 +12,14 @@ Your package manager tells you what's outdated and what has a known CVE. Neither
 Name            Version          Activity  OpenSSF  Vulns  License
 ────────────────────────────────────────────────────────────────────
 backbone-rails  1.2.3 (latest)   archived  2.6/10   0      -
-  ↳ run with --alternatives for maintained replacements
 nokogiri        1.20.0 (latest)  ok        7.5/10   0      MIT
 paperclip       6.1.0 (latest)   archived  2/10     0      MIT
   ↳ poison: caps terrapin ~> 0.6.0 (1 major behind, latest 1.x)
-  ↳ run with --alternatives for maintained replacements
 rake            13.4.2 (latest)  ok        5.7/10   0      MIT
 
-4 gems: 4 up to date, 0 outdated · 2 active, 0 stale, 2 archived · 0 vulnerabilities · 1 poison-pill (1 note)
+4 gems: 4 up to date · 2 active, 2 archived · 0 vulnerabilities · 1 poison-pill (1 note)
 Ruby 4.1.0 (latest)
+Run with --alternatives for maintained replacements
 ```
 
 ## Why `still_active`?
@@ -116,7 +115,7 @@ still_active --json > /tmp/main.json && still_active --baseline=/tmp/main.json
 
 Building on top of still_active? The versioned JSON envelope is the supported interface (the Ruby constants are internal): [`docs/schema.md`](docs/schema.md).
 
-Rule reference (SA001-SA010), suppression, and composing with `dependency-review-action`: [`docs/rules.md`](docs/rules.md), [`docs/ci.md`](docs/ci.md). This repo audits itself on every push.
+Rule reference (SA001-SA010), suppression, and composing with `dependency-review-action`: [`docs/rules.md`](docs/rules.md), [`docs/ci.md`](docs/ci.md).
 
 ## Cross-ecosystem audit
 
