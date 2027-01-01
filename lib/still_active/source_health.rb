@@ -67,7 +67,7 @@ module StillActive
     def check(ecosystems:, now: Time.now)
       Report.new(
         advisory_schema_ok: DepsDevClient.advisory_schema_ok?,
-        stale_ecosystems: ecosystems.uniq.select { FRESHNESS_CANARIES.key?(_1) && !fresh?(_1, now) }
+        stale_ecosystems: ecosystems.uniq.select { FRESHNESS_CANARIES.key?(it) && !fresh?(it, now) }
       )
     end
 

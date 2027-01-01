@@ -69,7 +69,7 @@ RSpec.describe("--sbom JSON Schema conformance") do # rubocop:disable RSpec/Desc
     payload = emit(result, unassessable, health)
 
     errors = schemer.validate(payload).to_a
-    expect(errors).to(be_empty, errors.map { "#{_1["data_pointer"]}: #{_1["type"]} (#{_1["data"].inspect})" }.join("\n"))
+    expect(errors).to(be_empty, errors.map { "#{it["data_pointer"]}: #{it["type"]} (#{it["data"].inspect})" }.join("\n"))
     expect(payload["$schema"]).to(eq(StillActive::CLI::SBOM_SCHEMA_URL))
   end
 

@@ -20,7 +20,7 @@ module StillActive
       release = [
         gem_data[:latest_version_release_date],
         gem_data[:latest_pre_release_version_release_date]
-      ].filter_map { parse_time(_1) }.max
+      ].filter_map { parse_time(it) }.max
       return {date: release, kind: :release} if release
 
       commit = parse_time(gem_data[:last_commit_date])

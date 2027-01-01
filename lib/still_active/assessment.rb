@@ -47,7 +47,7 @@ module StillActive
           vulnerabilities_checked: hash[:vulnerabilities_checked] == true,
           repository_check: REPOSITORY_CHECKS.include?(hash[:repository_check]) ? hash[:repository_check] : "failed"
         }
-        values = FIELDS.to_h { [_1, nil] }.merge(hash, decided)
+        values = FIELDS.to_h { [it, nil] }.merge(hash, decided)
         new(**values, given: (hash.keys | decided.keys).freeze)
       end
 
@@ -76,7 +76,7 @@ module StillActive
     def key?(field) = given.include?(field)
     alias_method :has_key?, :key?
 
-    def to_h = given.to_h { [_1, public_send(_1)] }
+    def to_h = given.to_h { [it, public_send(it)] }
 
     def to_json(*args) = to_h.to_json(*args)
 

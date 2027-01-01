@@ -129,7 +129,7 @@ module StillActive
       return HEADERS.map { |h| h.length + 2 } if rows.empty?
 
       HEADERS.zip(rows.transpose).map do |header, cells|
-        widths = cells.map { AnsiHelper.visible_length(_1) }
+        widths = cells.map { AnsiHelper.visible_length(it) }
         [header.length, *widths].max + 2
       end
     end

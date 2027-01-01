@@ -21,8 +21,8 @@ module StillActive
 
     # {answered:, failed:, unknowable:} across dependencies.
     def tally(dependencies)
-      counts = VALUES.to_h { [_1.to_sym, 0] }
-      dependencies.each { counts[(data_check(_1) || "failed").to_sym] += 1 }
+      counts = VALUES.to_h { [it.to_sym, 0] }
+      dependencies.each { counts[(data_check(it) || "failed").to_sym] += 1 }
       counts
     end
 

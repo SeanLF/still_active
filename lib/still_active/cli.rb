@@ -127,7 +127,7 @@ module StillActive
     # check once, before the audit, that it answers in shape and is current for
     # these ecosystems; a degraded check makes its advisories count as unchecked.
     def checked_source_health(ecosystems)
-      SourceHealth.check(ecosystems: ecosystems).tap { |health| health.warnings.each { warn("warning: #{_1}") } }
+      SourceHealth.check(ecosystems: ecosystems).tap { |health| health.warnings.each { warn("warning: #{it}") } }
     end
 
     # The --sbom path: assess a CycloneDX SBOM's packages cross-ecosystem via
@@ -144,7 +144,7 @@ module StillActive
       unsupported_sbom_format!("--baseline") if StillActive.config.baseline_path
       require_parseable_sbom(path)
       sbom = restrict_to_direct(SbomReader.parse(path))
-      health = checked_source_health(sbom.dependencies.map { _1[:ecosystem] }.uniq)
+      health = checked_source_health(sbom.dependencies.map { it[:ecosystem] }.uniq)
       outcome = if $stderr.tty?
         SbomWorkflow.call(sbom, health: health) { |done, total| $stderr.print("\rAssessing #{done}/#{total} dependencies...") }
       else

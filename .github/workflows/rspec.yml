@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ['3.3', '3.4', '4.0', '4.1', head]
+        ruby: ['3.4', '4.0', '4.1', head]
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.ruby == 'head' }}
     steps:

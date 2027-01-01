@@ -167,7 +167,7 @@ RSpec.describe(StillActive::Workflow) do
 
         data = result["rack"]
         expect(data[:vulnerability_count]).to(eq(1))
-        expect(data[:vulnerabilities].map { _1[:source] }).to(eq(["ruby-advisory-db"]))
+        expect(data[:vulnerabilities].map { it[:source] }).to(eq(["ruby-advisory-db"]))
       end
 
       it("keeps a confirmed advisory as a minimal entry when its deps.dev detail fetch fails, rather than dropping it and reading the gem as clean") do

@@ -48,7 +48,7 @@ module StillActive
         }
         # Every version record in one batch request, rather than one GET each; the
         # Go toolchain's come from OSV and endoflife.date instead.
-        DepsDevClient.prefetch_versions(dependencies.filter_map { [_1[:ecosystem], _1[:name], _1[:version]] unless GoToolchain.toolchain?(_1[:ecosystem], _1[:name]) })
+        DepsDevClient.prefetch_versions(dependencies.filter_map { [it[:ecosystem], it[:name], it[:version]] unless GoToolchain.toolchain?(it[:ecosystem], it[:name]) })
         barrier = Async::Barrier.new
         semaphore = Async::Semaphore.new(StillActive.config.parallelism, parent: barrier)
         result = {}
@@ -99,7 +99,7 @@ module StillActive
         PoisonSecurityCorrelator.correlate(result)
         # Stable, diffable order regardless of async completion order.
         Outcome.new(
-          assessed: result.sort_by { |key, _| key }.to_h.transform_values { Assessment.from(_1) },
+          assessed: result.sort_by { |key, _| key }.to_h.transform_values { Assessment.from(it) },
           failures: failures.sort_by { |failure| "#{failure[:ecosystem]}/#{failure[:name]}@#{failure[:version]}" }
         )
       end.wait
