@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.3.0] - 2027-01-01
+
+**Upgrading from 3.2:** this needs Ruby 3.4 or newer. A run that passed can now fail when RubyGems or deps.dev is down: a dependency whose repository couldn't be looked up now fails `--fail-if-critical` and `--fail-if-warning`. A rerun usually clears it.
+
 ### Added
 
 - **SARIF says when something couldn't be checked (SA011).** After a failed lookup the terminal and JSON say so, but SARIF said nothing, so Code Scanning could close an alert as if it were fixed. There is now one `warning` for vulnerabilities and one for repositories, listing the dependencies. It covers the cases that already fail `--fail-if-vulnerable` and `--fail-if-critical`.
